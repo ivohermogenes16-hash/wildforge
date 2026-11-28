@@ -28,6 +28,7 @@ export const CAT = [
   { id: 'ex_desafio', k: 'fr', n: 'Campeão da Semana', ra: 'exclusivo', p: 0, how: 'Termine em 1º no Desafio da Semana' },
   { id: 'ex_liga', k: 'fr', n: 'Campeão de Liga', ra: 'exclusivo', p: 0, how: 'Seja campeão de uma liga com amigos' },
   { id: 'ex_socio', k: 'fr', n: 'Sócio Prancheta', ra: 'exclusivo', p: 0, how: 'Disponível enquanto for Sócio' },
+  { id: 'ex_pioneiro', k: 'fr', n: 'Pioneiro', ra: 'exclusivo', p: 0, how: 'Só na promoção de boas-vindas de R$ 1,99' },
   { id: 'ex_top10', k: 'fr', n: 'Top 10 da Temporada', ra: 'exclusivo', p: 0, how: 'Termine uma temporada do ranking no top 10' },
   // emblemas
   ...[['prancheta', 'Prancheta'], ['apito', 'Apito'], ['chuteira', 'Chuteira'], ['bola', 'Bola clássica'], ['bandeira', 'Bandeira'], ['megafone', 'Megafone'], ['tambor', 'Tambor da torcida'], ['cronometro', 'Cronômetro']].map(([id, n]) => ({ id: 'em_' + id, k: 'em', n, ra: 'comum', p: 80 })),
@@ -139,7 +140,7 @@ const RIB = (t) => `<span class="fd fd-rib">${t}</span>`;
 const ZAP = `<svg class="fd fd-zap" viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 14 2 20" stroke-linecap="round"/></svg>`;
 const FRAME_DECO = {
   fr_bronze: '', fr_prata: '', fr_ouro: LAUREL + TWINK(2), fr_diam: SHARDS + TWINK(4), fr_neon: ZAP + TWINK(3), fr_lenda: CROWN + RISE(10) + TWINK(4),
-  ex_desafio: RIB('1º') + TWINK(3), ex_liga: RIB('LIGA') + LAUREL, ex_socio: RIB('SÓCIO') + TWINK(3), ex_top10: RIB('TOP 10') + RISE(8),
+  ex_desafio: RIB('1º') + TWINK(3), ex_liga: RIB('LIGA') + LAUREL, ex_socio: RIB('SÓCIO') + TWINK(3), ex_top10: RIB('TOP 10') + RISE(8), ex_pioneiro: RIB('PIONEIRO') + TWINK(4),
   evf_natal: FALL(10), evf_ano: TWINK(5), evf_carnaval: FALL(12), evf_saojoao: RISE(8), evf_copa: TWINK(4), evf_criancas: RISE(6), evf_halloween: RISE(6), evf_final: LAUREL + TWINK(3), evf_classico: ZAP,
 };
 

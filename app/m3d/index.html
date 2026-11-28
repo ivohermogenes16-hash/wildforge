@@ -70,8 +70,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // ---------------- configurações ----------------
 const QS = [
   { pr: 1.0, shadow: 0, crowd: 0.45, bloom: false, aa: false },
-  { pr: 1.9, shadow: 2048, crowd: 1, bloom: false, aa: true },
-  { pr: 2.4, shadow: 2048, crowd: 1, bloom: true, aa: true },
+  { pr: 1.5, shadow: 1024, crowd: 0.85, bloom: false, aa: true },
+  { pr: 2, shadow: 2048, crowd: 1, bloom: true, aa: true },
 ];
 let Q = QS[+(new URLSearchParams(location.search).get('q') ?? 1)] || QS[1];
 const PALETTES = [
@@ -592,7 +592,7 @@ const players = [];
 function resolveKit(p) {
   if (p.ref) return { shirt: REFC, shorts: '#151515', socks: '#151515', trim: '#151515', arm: p.skin, hand: p.skin };
   const K = KITS[p.team];
-  return p.gk ? { shirt: K.gk, shorts: K.gks, socks: K.gk, trim: K.gks, arm: K.gk, hand: '#f0f0f0' } : { shirt: K.shirt, shorts: K.shorts, socks: K.socks, trim: K.trim, arm: p.skin, hand: p.skin };
+  return p.gk ? { shirt: K.gk, shorts: K.gks, socks: K.gk, trim: K.gks, arm: K.gk, hand: '#f0f0f0' } : { shirt: K.shirt, shorts: K.shorts, socks: K.socks, trim: K.trim, arm: p.skin, hand: p.skin, pat: K.pat || 0, shirt2: K.shirt2, shirt3: K.shirt3 };
 }
 function mkPlayer(o) {
   const p = Object.assign({ rig: mkRig(), pos: V(), vel: V(), target: V(), spd: 5, head: 0, headT: 0, ph: Math.random() * 6, act: null, cool: 0, decide: 1, i: players.length, foot: Math.random() < 0.25 ? 'L' : 'R' }, o);
@@ -1284,7 +1284,7 @@ function nameTick() {
   if (plab.dataset.k !== String(o.i)) { plab.dataset.k = o.i; plab.innerHTML = `<i style="background:${o.team >= 0 ? KITS[o.team].shirt : '#888'}"></i>${o.nm || ''}`; }
 }
 function setupMatch(d) {
-  window.__kits = d.kits.map((k) => ({ shirt: k.f, shorts: k.s, socks: k.f, trim: k.s, num: lum(k.f) < 0.45 ? '#ffffff' : '#111111', gk: k.gk, gks: k.gks || '#151515', name: '' }));
+  window.__kits = d.kits.map((k) => ({ shirt: k.f, shorts: k.s, socks: k.so || k.f, trim: k.s, pat: k.p || 0, shirt2: k.f2 || k.s, shirt3: k.f3 || k.f2 || k.s, num: lum(k.f) < 0.45 ? '#ffffff' : '#111111', gk: k.gk, gks: k.gks || '#151515', name: '' }));
   PAL = { a: d.home.c1, b: d.home.c2, n: d.home.name }; STADIUM = (d.stadium || d.home.name).toUpperCase().slice(0, 26);
   for (let t = 0; t < 2; t++) for (let j = 0; j < 11; j++) {
     const p = players[t * 11 + j], src = d.teams[t][j]; if (!src) { p.off = true; continue; }
@@ -1554,7 +1554,17 @@ function rebuildAtlases() { for (const tm of [0, 1]) { const cl = KITCLUBS && KI
       else if (y < 0.538) kc = az > 0.13 ? uSkin : uShorts;
       else if (az > 0.205) kc = uSkin; else if (az > 0.19) kc = uTrim;
       else if (y > 0.842) { float hy = uHairCut < 0.5 ? 0.948 : uHairCut < 1.5 ? 0.962 : uHairCut < 2.5 ? 0.93 : 9.0; float hb = uHairCut < 0.5 ? 0.875 : uHairCut < 1.5 ? 0.93 : uHairCut < 2.5 ? 0.858 : 9.0; kc = (y > hy || (y > hb && x < -0.03)) ? uHair : uSkin; }
-      else if (y > 0.82 && az < 0.06) kc = uTrim; else kc = uShirt;
+      else if (y > 0.82 && az < 0.06) kc = uTrim;
+      else { kc = uShirt; if (uPat > 0.5) { float m = 0.0;
+        if (uPat < 1.5) m = step(0.5, fract((vB.z + 1.0) / 0.072));
+        else if (uPat < 2.5) m = step(0.5, fract((y + 1.0) / 0.062));
+        else if (uPat < 3.5) m = step(abs(vB.z + (y - 0.69) * 0.9), 0.042);
+        else if (uPat < 4.5) m = step(0.0, vB.z);
+        else if (uPat < 5.5) m = step(az, 0.046);
+        else if (uPat < 6.5) m = step(abs(y - 0.70), 0.03);
+        else if (uPat < 7.5) m = step(abs(az * 0.9 - (0.79 - y)), 0.026) * step(y, 0.80);
+        else { float s3 = fract((vB.z + 1.0) / 0.108); m = s3 < 0.3334 ? 0.0 : s3 < 0.6667 ? 1.0 : 2.0; }
+        if (m > 1.5) kc = uShirt3; else if (m > 0.5) kc = uShirt2; } }
       if (uDec > 0.5) {
         vec2 uv = vec2(-1.0); vec4 r = vec4(0.0);
         if (y > 0.56 && y < 0.82 && az < 0.12 && vBN.x > 0.15) { uv = vec2((-vB.z + 0.12) / 0.24, (y - 0.56) / 0.26); r = vec4(0.0, 0.0, 0.5, 0.5); }
@@ -1566,16 +1576,16 @@ function rebuildAtlases() { for (const tm of [0, 1]) { const cl = KITCLUBS && KI
       diffuseColor.rgb = kc;`;
     const TEX0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); TEX0.needsUpdate = true;
     function mkMat(p) {
-      const u = { uSkin: { value: new THREE.Color() }, uShirt: { value: new THREE.Color() }, uShorts: { value: new THREE.Color() }, uSocks: { value: new THREE.Color() }, uBoots: { value: new THREE.Color() }, uHair: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uAtlas: { value: TEX0 }, uCell: { value: 0 }, uDec: { value: 0 }, uHairCut: { value: 0 } };
+      const u = { uSkin: { value: new THREE.Color() }, uShirt: { value: new THREE.Color() }, uShorts: { value: new THREE.Color() }, uSocks: { value: new THREE.Color() }, uBoots: { value: new THREE.Color() }, uHair: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uAtlas: { value: TEX0 }, uCell: { value: 0 }, uDec: { value: 0 }, uHairCut: { value: 0 }, uPat: { value: 0 }, uShirt2: { value: new THREE.Color() }, uShirt3: { value: new THREE.Color() } };
       const m = new THREE.MeshStandardMaterial({ roughness: 0.58, metalness: 0.03 });
       m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
         sh.vertexShader = 'attribute vec3 aBind; attribute vec3 aBN; varying vec3 vB; varying vec3 vBN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB = aBind; vBN = aBN;');
-        sh.fragmentShader = 'varying vec3 vB; varying vec3 vBN; uniform vec3 uSkin, uShirt, uShorts, uSocks, uBoots, uHair, uTrim; uniform sampler2D uAtlas; uniform float uCell, uDec, uHairCut;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + KITFRAG); };
-      m.customProgramCacheKey = () => 'kitglb2'; m.userData.u = u; return m;
+        sh.fragmentShader = 'varying vec3 vB; varying vec3 vBN; uniform vec3 uSkin, uShirt, uShorts, uSocks, uBoots, uHair, uTrim, uShirt2, uShirt3; uniform sampler2D uAtlas; uniform float uCell, uDec, uHairCut, uPat;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + KITFRAG); };
+      m.customProgramCacheKey = () => 'kitglb3'; m.userData.u = u; return m;
     }
     function colorFor(p) {
       const u = p.gx ? p.gx.mat.userData.u : null; if (!u) return; const K = p.k;
-      u.uSkin.value.set(p.skin); u.uShirt.value.set(K.shirt); u.uShorts.value.set(K.shorts); u.uSocks.value.set(K.socks); u.uBoots.value.set(p.boots); u.uHair.value.set(p.hair); u.uTrim.value.set(K.trim || K.shorts);
+      u.uSkin.value.set(p.skin); u.uShirt.value.set(K.shirt); u.uShorts.value.set(K.shorts); u.uSocks.value.set(K.socks); u.uBoots.value.set(p.boots); u.uHair.value.set(p.hair); u.uTrim.value.set(K.trim || K.shorts); u.uPat.value = K.pat || 0; u.uShirt2.value.set(K.shirt2 || K.shorts || '#ffffff'); u.uShirt3.value.set(K.shirt3 || K.shirt2 || '#ffffff');
       u.uHairCut.value = BODYX[p.pid]?.hc ?? ((p.i * 7) % 4 === 3 ? 1 : (p.i * 5) % 4); u.uDec.value = p.ref || p.team < 0 ? 0 : 1; u.uAtlas.value = (p.team >= 0 && KITATLAS[p.team]) || TEX0; u.uCell.value = clamp((p.num || 1) - 1, 0, 24);
     }
     GLBX.colorFor = colorFor;
@@ -1592,12 +1602,13 @@ function rebuildAtlases() { for (const tm of [0, 1]) { const cl = KITCLUBS && KI
       playerGroup.add(top);
       const L0 = {}; for (const b of ord) L0[b.name] = b.quaternion.clone(); const byN = {}; for (const b of ord) byN[b.name] = b;
       const fing = new Set(ord.filter((b) => /Hand(Index|Middle|Ring|Pinky|Thumb)|_End|Eye/.test(b.name)));
-      return { top, mesh: m, bones, ord, key, hips: by('Hips'), arm: bones[0], g, L0, by: byN, fing, mat };
+      const ordC = ord.filter((b) => !fing.has(b));
+      return { top, mesh: m, bones, ord: ordC, key, hips: by('Hips'), arm: bones[0], g, L0, by: byN, fing, mat };
     }
     rebuildAtlases(); for (const p of players) { p.gx = build(p); colorFor(p); if (p.mesh) p.mesh.visible = false; }
     GLBX.recolor = () => { for (const p of players) if (p.gx) colorFor(p); }; try { numMesh.visible = false; } catch {}
     GLBX.QREF = QREF; GLBX.QT = QT;
-    try { const L = await (await fetch('loco.json')).json(); const cl = {}; for (const k in L.clips) { const c = L.clips[k]; cl[k] = { dur: c.dur, n: c.f.length, f: c.f.map((r) => { const o = []; for (let i = 0; i < r.length; i += 4) o.push(new THREE.Quaternion(r[i], r[i + 1], r[i + 2], r[i + 3])); return o; }), hy: c.hy }; } GLBX.loco = { bones: L.bones, cl }; } catch (e) { console.warn('loco', e); }
+    try { const L = await (await fetch('loco.json')).json(); const cl = {}; for (const k in L.clips) { const c = L.clips[k]; cl[k] = { dur: c.dur, n: c.f.length, f: c.f.map((r) => { const o = []; for (let i = 0; i < r.length; i += 4) o.push(new THREE.Quaternion(r[i], r[i + 1], r[i + 2], r[i + 3])); return o; }), hy: c.hy }; } GLBX.loco = { bones: L.bones, cl }; ARMB = L.bones.map((b) => /Arm|Shoulder|Hand/.test(b)); } catch (e) { console.warn('loco', e); }
     GLBX.ready = true;
     window.__glbOk = true;
   } catch (e) { console.warn('GLB', e); window.__glbErr = String(e); }
@@ -1605,22 +1616,25 @@ function rebuildAtlases() { for (const tm of [0, 1]) { const cl = KITCLUBS && KI
 const _ql = new THREE.Quaternion(), _rv2 = new THREE.Vector3(); const BODYX = {};
 window.addEventListener('message', (e) => { const d = e.data || {}; if (d.t === 'setup' && d.body) Object.assign(BODYX, d.body); });
 const _rq = new THREE.Quaternion(), _rv = new THREE.Vector3(), _rm = new THREE.Matrix4(), _qh = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _Y = new THREE.Vector3(0, 1, 0), _fw = new THREE.Vector3();
-let _lastT = performance.now();
+let _lastT = performance.now(); const _dv = new THREE.Vector3(), _ds = new THREE.Vector3(), _pm = new THREE.Matrix4(), _fru = new THREE.Frustum(), _sph = new THREE.Sphere(new THREE.Vector3(), 1.4); let ARMB = [];
 function sampleClip(c, ph, bi, out) { const x = ((ph % 1) + 1) % 1 * c.n; const i = Math.floor(x) % c.n, j = (i + 1) % c.n, u = x - Math.floor(x); return out.copy(c.f[i][bi]).slerp(c.f[j][bi], u); }
 function hyClip(c, ph) { const x = ((ph % 1) + 1) % 1 * c.n; const i = Math.floor(x) % c.n, j = (i + 1) % c.n, u = x - Math.floor(x); return c.hy[i] * (1 - u) + c.hy[j] * u; }
 function glbSync() {
   if (!GLBX.ready) return;
   const now = performance.now(); let dt = Math.min(0.1, (now - _lastT) / 1000); _lastT = now; if (window.__pause) dt = 0;
   const LO = GLBX.loco;
+  GLBX.fr = (GLBX.fr || 0) + 1; _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fru.setFromProjectionMatrix(_pm);
   for (const p of players) {
     const X = p.gx; if (!X) continue; const r = p.rig;
-    r.root.getWorldPosition(_rv); X.top.position.set(_rv.x, 0, _rv.z); { const B = BODYX[p.pid]; const S0 = X.top.userData.S || 15.2; const h = B ? B.h : (p.scale || 1), w = B ? B.w : 1; if (X.bh !== h || X.bw !== w) { X.bh = h; X.bw = w; X.top.scale.set(S0 * h * w, S0 * h, S0 * h * w); } } X.top.updateMatrixWorld(false);
+    _rv.setFromMatrixPosition(r.root.matrixWorld); _sph.center.set(_rv.x, 0.9, _rv.z); const vis = _fru.intersectsSphere(_sph);
+    if (!vis && G.phase !== 'walk' && ((GLBX.fr + p.i) % 4) !== 0) { X.top.position.set(_rv.x, 0, _rv.z); X.top.updateMatrixWorld(false); continue; }
+    X.dtAcc = vis ? dt : (X.dtAcc || 0) + dt; X.top.position.set(_rv.x, 0, _rv.z); { const B = BODYX[p.pid]; const S0 = X.top.userData.S || 15.2; const h = B ? B.h : (p.scale || 1), w = B ? B.w : 1; if (X.bh !== h || X.bw !== w) { X.bh = h; X.bw = w; X.top.scale.set(S0 * h * w, S0 * h, S0 * h * w); } } X.top.updateMatrixWorld(false);
     // 1) pose do boneco antigo (ações: chute, cabeceio, goleiro, comemoração...)
     const WP = X.WP || (X.WP = new Map());
     for (const b of X.ord) {
-      const par = b.parent; let pq = WP.get(par); if (!pq) { pq = (X.PQ || (X.PQ = new THREE.Quaternion())); par.getWorldQuaternion(pq); }
+      const par = b.parent; let pq = WP.get(par); if (!pq) { pq = (X.PQ || (X.PQ = new THREE.Quaternion())); par.matrixWorld.decompose(_dv, pq, _ds); }
       const k = X.key[b.name]; const w = WP.get(b) || new THREE.Quaternion();
-      if (k) { r[k].getWorldQuaternion(w); w.multiply(GLBX.QREF[k]); } else { w.copy(pq).multiply(X.L0[b.name]); }
+      if (k) { r[k].matrixWorld.decompose(_dv, w, _ds); w.multiply(GLBX.QREF[k]); } else { w.copy(pq).multiply(X.L0[b.name]); }
       WP.set(b, w);
     }
     // 2) movimento gravado (parado / andar / correr)
@@ -1631,39 +1645,39 @@ function glbSync() {
     const AT = p.act && p.act.t >= 0 ? p.act.type : ''; const kickA = /^(chapa|lanc|chute|passe|cabeceio)$/.test(AT); const armW = kickA ? 0.45 : 0;
     if (LO && (X.mw > 0.01 || armW > 0)) {
       const wW = sp < 1.6 ? clamp(sp / 1.6, 0, 1) : 1, wR = clamp((sp - 1.8) / 3.2, 0, 1);
-      const stride = lerp(1.35, 3.0, wR); X.ph = (X.ph || Math.random()) + dt * Math.max(0.6, sp / stride); X.ik ||= 0.75 + Math.random() * 0.5; X.sw ||= Math.random() * 6.28; X.ip = (X.ip || Math.random() * 3) + dt / LO.cl.idle.dur * X.ik; X.tt = (X.tt || 0) + dt;
-      r.root.getWorldQuaternion(_qh); _fw.set(0, 0, 1).applyQuaternion(_qh); _qh.setFromAxisAngle(_Y, Math.atan2(_fw.x, _fw.z) + (p.mood === 'hino' || sp < 0.3 ? Math.sin(X.tt * 0.32 * X.ik + X.sw) * 0.22 : 0));
+      const stride = lerp(1.35, 3.0, wR); const dtP = X.dtAcc || dt; X.dtAcc = 0; X.ph = (X.ph || Math.random()) + dtP * Math.max(0.6, sp / stride); X.ik ||= 0.75 + Math.random() * 0.5; X.sw ||= Math.random() * 6.28; X.ip = (X.ip || Math.random() * 3) + dtP / LO.cl.idle.dur * X.ik; X.tt = (X.tt || 0) + dtP;
+      r.root.matrixWorld.decompose(_dv, _qh, _ds); _fw.set(0, 0, 1).applyQuaternion(_qh); _qh.setFromAxisAngle(_Y, Math.atan2(_fw.x, _fw.z) + (p.mood === 'hino' || sp < 0.3 ? Math.sin(X.tt * 0.32 * X.ik + X.sw) * 0.22 : 0));
       const WM = X.WM || (X.WM = {}); const bones = LO.bones;
       for (let i = 0; i < bones.length; i++) {
         const bn = bones[i];
         sampleClip(LO.cl.walk, X.ph, i, _qa); sampleClip(LO.cl.run, X.ph, i, _qb); _qa.slerp(_qb, wR);
         if (wW < 1) { const qi = sampleClip(LO.cl.idle, X.ip, i, WM[bn] || (WM[bn] = new THREE.Quaternion())); _qa.copy(qi.slerp(_qa, wW)); }
         const m = WM[bn] || (WM[bn] = new THREE.Quaternion()); m.copy(_qh).multiply(_qa).multiply(GLBX.QT[bn]);
-        const pw = WP.get(X.by[bn]); if (pw) pw.slerp(m, /Arm|Shoulder|Hand/.test(bn) ? Math.max(X.mw, armW) : X.mw);
+        const pw = WP.get(X.by[bn]); if (pw) pw.slerp(m, ARMB[i] ? Math.max(X.mw, armW) : X.mw);
       }
       const hW = hyClip(LO.cl.walk, X.ph) * (1 - wR) + hyClip(LO.cl.run, X.ph) * wR; const hI = hyClip(LO.cl.idle, X.ip);
       hyR = lerp(1, (hI * (1 - wW) + hW * wW) / 0.99, X.mw);
     }
     // inclinação leve do tronco no passe e no chute (como jogador de verdade)
     if (kickA) { const k = clamp(p.act.t / (p.act.dur || 0.7), 0, 1); const ang = (AT === 'cabeceio' ? 0.22 : AT === 'chute' ? 0.16 : 0.1) * Math.sin(Math.PI * k);
-      r.root.getWorldQuaternion(_qh); _fw.set(0, 0, 1).applyQuaternion(_qh); const yaw = Math.atan2(_fw.x, _fw.z); const ax = _rv2.set(Math.cos(yaw), 0, -Math.sin(yaw));
+      r.root.matrixWorld.decompose(_dv, _qh, _ds); _fw.set(0, 0, 1).applyQuaternion(_qh); const yaw = Math.atan2(_fw.x, _fw.z); const ax = _rv2.set(Math.cos(yaw), 0, -Math.sin(yaw));
       X.up ||= X.ord.filter((b) => { for (let q = b; q; q = q.parent) if (q.name === 'Spine2') return true; return false; });
       for (const [bn, f] of [['Spine', 0.35], ['Spine1', 0.7]]) { const w = WP.get(X.by[bn]); if (w) w.premultiply(_ql.setFromAxisAngle(ax, ang * f)); }
       _ql.setFromAxisAngle(ax, ang); for (const b of X.up) { const w = WP.get(b); if (w && !X.fing.has(b)) w.premultiply(_ql); } }
     // 3) aplica: local = inverso(pai) * mundo
     const WF = X.WF || (X.WF = new Map());
     for (const b of X.ord) {
-      const par = b.parent; let pq = WF.get(par); if (!pq) { pq = (X.PQ2 || (X.PQ2 = new THREE.Quaternion())); par.getWorldQuaternion(pq); }
+      const par = b.parent; let pq = WF.get(par); if (!pq) { pq = (X.PQ2 || (X.PQ2 = new THREE.Quaternion())); par.matrixWorld.decompose(_dv, pq, _ds); }
       const w = WP.get(b); if (X.fing.has(b)) { const f = WF.get(b) || new THREE.Quaternion(); f.copy(pq).multiply(b.quaternion); WF.set(b, f); continue; }
       b.quaternion.copy(pq).invert().multiply(w); WF.set(b, w);
     }
     // quadril: altura do boneco antigo (agachar, pular, cair) ou do movimento gravado
-    r.hips.getWorldPosition(_rv); if (X.mw > 0.01) { const hg = 0.92 * (X.bh || p.scale || 1) * hyR; _rv.y = lerp(_rv.y, hg, X.mw); }
+    _rv.setFromMatrixPosition(r.hips.matrixWorld); if (X.mw > 0.01) { const hg = 0.92 * (X.bh || p.scale || 1) * hyR; _rv.y = lerp(_rv.y, hg, X.mw); }
     _rm.copy(X.hips.parent.matrixWorld).invert(); _rv.applyMatrix4(_rm); X.hips.position.copy(_rv);
   }
 }
 const _syncOrig = syncInstances;
-syncInstances = function () { _syncOrig(); glbSync(); };
+syncInstances = function () { const t0 = performance.now(); _syncOrig(); const t1 = performance.now(); glbSync(); const P = window.__prof; if (P) { P.a += t1 - t0; P.b += performance.now() - t1; P.n++; } };
 const _relookOrig = relook;
 relook = function () { _relookOrig(); try { rebuildAtlases(); GLBX.recolor?.(); for (const p of players) if (p.gx && p.mesh) p.mesh.visible = false; } catch {} };
 window.__glbVis = (v) => { for (const p of players) { if (p.gx) p.gx.top.visible = v; if (p.mesh) p.mesh.visible = !v; } };
@@ -1726,7 +1740,7 @@ startWalk = function (final) {
       p.wp = [V(fileX, 0, LZ + 0.02), p.cer.clone()]; p.wi = 0;
       p.delay = 0.4 + k * (gap / sp) + (WK.home1st && tm === 1 ? 2.4 : 0); p.spd = sp;
     }); });
-  const refs = [REF, ...ASTS]; refs.forEach((r, k) => { r.cer = V((k - 1) * 0.95, 0, LZ); r.pos.set((k - 1) * 0.95, 0, W / 2 + 1.6); r.target.copy(r.pos); r.wp = [r.cer.clone()]; r.wi = 0; r.delay = 0; r.spd = 2.2; r.snap = true; });
+  const refs = [REF, ...ASTS]; refs.forEach((r, k) => { r.cer = V((k - 1) * 0.95, 0, LZ); r.pos.set((k - 1) * 0.95, 0, W / 2 + 1.6); r.target.copy(r.pos); r.wp = k === 1 ? [V(1.25, 0, LZ + 3.4), r.cer.clone()] : [r.cer.clone()]; r.wi = 0; r.delay = 0; r.spd = 2.2; r.snap = true; });
   ball.pos.set(0, CER.final ? -4 : 1.17, LZ + 3.4); ball.vel.set(0, 0, 0); PED.visible = true; PED.position.set(0, 0.525, LZ + 3.4);
 };
 walkLogic = function (dt) {
@@ -1735,7 +1749,7 @@ walkLogic = function (dt) {
   let done = 0, tot = 0;
   for (const p of players) { if (!p.cer) continue; tot++;
     if (CER.t < p.delay) { p.target.copy(p.pos); continue; }
-    const w = p.wp && p.wp[p.wi]; if (w) { p.target.copy(w); p.spd = p.ref ? 2.4 : 2.9; if (p.pos.distanceTo(w) < 0.3) p.wi++; }
+    const w = p.wp && p.wp[p.wi]; if (w) { p.target.copy(w); p.spd = p.ref ? 2.4 : 2.9; const dw = p.pos.distanceTo(w); if (dw < 0.3) { p.wi++; p.stk = 0; } else { if (dw > (p.lastDw ?? 99) - 0.005) p.stk = (p.stk || 0) + dt; else p.stk = 0; p.lastDw = dw; if (p.stk > 1.2) { p.wi++; p.stk = 0; p.lastDw = 99; } } }
     else { p.target.copy(p.cer); if (p.pos.distanceTo(p.cer) < 0.25) { p.target.copy(p.pos); p.vel.set(0, 0, 0); if (!p.mood) p.mood = 'hino'; done++; } }
   }
   ball.pos.set(0, CER.final ? -4 : 1.17, LZ + 3.4); ball.vel.set(0, 0, 0);
@@ -1867,6 +1881,7 @@ const FESTA = (() => {
   smallG.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 1)); small.visible = false; scene.add(small);
   let rev = 0, revT = 0, on = false;
   function paint(c1, c2, name, crestSrc) {
+    fC1 = c1; fC2 = c2;
     const ink = lum(c1) > 0.55 ? '#111' : '#fff';
     mg.fillStyle = c1; mg.fillRect(0, 0, 1024, 512); const st2 = (hstr(name) % 3);
     mg.fillStyle = c2; if (st2 === 0) for (let i = 0; i < 1024; i += 128) mg.fillRect(i, 0, 64, 512); else if (st2 === 1) { mg.beginPath(); mg.moveTo(0, 512); mg.lineTo(1024, 0); mg.lineTo(1024, 160); mg.lineTo(160, 512); mg.fill(); } else { mg.fillRect(0, 0, 1024, 90); mg.fillRect(0, 422, 1024, 90); }
@@ -1877,16 +1892,26 @@ const FESTA = (() => {
     fg.fillStyle = c1; fg.fillRect(0, 0, 512, 256); fg.fillStyle = c2; fg.fillRect(0, 85, 512, 86); fg.fillStyle = ink; fg.font = '900 54px system-ui'; fg.textAlign = 'center'; fg.textBaseline = 'middle'; fg.fillText(word.slice(0, 12), 256, 128, 480); ft.needsUpdate = true;
     sgc.fillStyle = c1; sgc.fillRect(0, 0, 64, 32); sgc.fillStyle = c2; sgc.fillRect(0, 11, 64, 10); st.needsUpdate = true;
   }
-  return { paint, show(v) { on = v; for (const f of flags) f.visible = v; small.visible = v; },
+  // faixas com humor: protesto quando vai mal, festa quando vai bem
+  let fC1 = '#1b8f4e', fC2 = '#ffffff';
+  const BAN = { bad: ['ACORDA, {W}!', 'TÁ DE BRINCADEIRA?', 'QUEREMOS RAÇA!', 'CADÊ O TIME?', 'JOGA POR AMOR!'], lose: ['VERGONHA!', 'SAI DO SOFÁ, {W}!', 'QUE FASE...', 'DEVOLVE O INGRESSO!'],
+    good: ['AQUI É {W}!', 'É CAMPEÃO!', 'OLÉ, OLÉ!', 'TIME DE GUERREIROS'], win: ['OLÉ!', 'BAILE!', 'É GOLEADA!', 'DANÇA, {W}!'], final: ['RUMO À TAÇA!', 'HOJE TEM TÍTULO!', '{W} CAMPEÃO!'], '': ['VAMOS, {W}!', 'SEMPRE {W}', '{W} ATÉ O FIM'] };
+  function banner(kind) { const L = BAN[kind] || BAN['']; const w = String(FESTA._word || '').toUpperCase().split(' ').filter((x) => x.length > 2)[0] || 'TIME';
+    const txt = L[Math.floor(Math.random() * L.length)].replace('{W}', w).slice(0, 22); const prot = kind === 'bad' || kind === 'lose';
+    fg.fillStyle = prot ? '#f4f1e8' : fC1; fg.fillRect(0, 0, 512, 256); if (!prot) { fg.fillStyle = fC2; fg.fillRect(0, 85, 512, 86); }
+    fg.fillStyle = prot ? '#111' : (lum(fC1) > 0.55 ? '#111' : '#fff'); if (!prot && lum(fC2) > 0.55) fg.fillStyle = '#111';
+    fg.font = (prot ? 'italic ' : '') + '900 52px system-ui'; fg.textAlign = 'center'; fg.textBaseline = 'middle'; fg.fillText(txt, 256, 128, 480);
+    if (prot) { fg.strokeStyle = '#c62828'; fg.lineWidth = 8; fg.strokeRect(10, 10, 492, 236); } ft.needsUpdate = true; }
+  return { paint, banner, show(v) { on = v; for (const f of flags) f.visible = v; small.visible = v; },
     mosaic(v) { if (v && !mos.visible) { rev = 0; mos.visible = true; } revT = v ? 1 : 0; },
     step(dt, t) { U.uT.value = t; FU.uT.value = t; SU.uT.value = t; rev += (revT - rev) * Math.min(1, dt * (revT ? 0.55 : 1.2)); U.uRev.value = rev * 1.15; if (!revT && rev < 0.01) mos.visible = false; FU.uAmp.value = 0.35 + (crowdUniforms.uExcite.value || 0) * 0.6; } };
 })();
 { const _sm8 = setupMatch; setupMatch = function (d) { _sm8(d);
   try { const h = d.home || {}; const cl = d.clubs && d.clubs[0]; TUNNEL.paint(h.c1 || '#1b8f4e', h.c2 && h.c2 !== h.c1 ? h.c2 : '#ffffff');
     FESTA.paint(h.c1 || '#1b8f4e', h.c2 && h.c2.toLowerCase() !== (h.c1 || '').toLowerCase() ? h.c2 : (lum(h.c1 || '#000') > 0.5 ? '#111111' : '#ffffff'), cl ? cl.name : h.name, cl ? crestToSrc(cl.crest) : '');
-    const light = Q === QS[0]; FESTA.show(!light); if (!light) FESTA.mosaic(true); } catch (e) { console.warn('festa', e); } }; }
+    const light = Q === QS[0]; FESTA._mood = d.mood || ''; FESTA._word = (cl ? cl.name : h.name) || ''; FESTA.banner(d.final ? 'final' : FESTA._mood); FESTA.show(!light); FESTA._m = 0; FESTA._sc = '0-0'; if (!light && (d.final || d.mood === 'bad')) FESTA.mosaic(true); } catch (e) { console.warn('festa', e); } }; }
 { const _ug8 = updateGame; updateGame = function (dt, t) { _ug8(dt, t); try { FESTA.step(dt, t);
-  if (G.phase === 'play' && CER && !CER.on && FESTA._m !== 1) { FESTA._m = 1; setTimeout(() => FESTA.mosaic(false), 4000); } } catch {} }; }
+  if (G.phase === 'play' && CER && !CER.on && FESTA._m !== 1) { FESTA._m = 1; setTimeout(() => FESTA.mosaic(false), 4000); } const sc = G.score[0] + '-' + G.score[1]; if (FESTA._sc !== sc) { FESTA._sc = sc; const df = G.score[0] - G.score[1]; if (df <= -2) FESTA.banner('lose'); else if (df >= 3) FESTA.banner('win'); } } catch {} }; }
 // --- linha defensiva alinhada e time compacto conforme a tática ---
 function alignLines() {
   for (const tm of [0, 1]) {
@@ -1910,6 +1935,13 @@ function alignLines() {
     if (dg > F.maxD && (F.t || 0) < 10.5) { p.target.set(p.dir * (L / 2 - 9), 0, p.pos.z * 0.6); p.spd = 6.8; return; } }
   return _sh8(p); }; }
 
+// ================= 6.3: desempenho =================
+window.__rend = renderer;
+window.__prof = { a: 0, b: 0, n: 0 };
+window.__glbSync = () => glbSync();
+// depuração: trava a câmera num ponto (só usada em testes)
+{ const _r = renderer.render.bind(renderer); renderer.render = (sc, cam) => { const L = window.__camLock; if (L && cam === camera) { camera.position.set(L[0], L[1], L[2]); camera.lookAt(L[3], L[4], L[5]); camera.updateMatrixWorld(); } _r(sc, cam); }; }
+
 $('#gMode').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of $('#gMode').children) x.classList.toggle('on', x === b); const v = b.dataset.m === 'vit'; $('#gAnim').style.display = v ? '' : 'none'; hud.style.display = v ? 'none' : ''; setVit(v); };
 $('#gAnim').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; for (const x of $('#gAnim').children) x.classList.toggle('on', x === b); VIT.anim = b.dataset.a; VIT.t = 0; VIT.cyc = -1; for (const p of players) { p.act = null; p.mood = null; } };
 $('#bRep').onclick = () => { if (!VIT.on && !REP.on && G.phase !== 'goal') startReplay('livre', null); };
@@ -1932,7 +1964,7 @@ function loop() {
   applyFov(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   fpsN++; fpsT += dt; if (fpsT > 0.5) { const f = fpsN / fpsT; slow = f < 27 ? slow + 1 : 0; fast = f > 50 ? fast + 1 : 0;
-    if (slow >= 4 && dpr > minDpr) { dpr = Math.max(minDpr, dpr - 0.15); applyDpr(); slow = 0; } else if (fast >= 4 && dpr < maxDpr) { dpr = Math.min(maxDpr, dpr + 0.15); applyDpr(); fast = 0; }
+    if (slow >= 2 && dpr > minDpr) { dpr = Math.max(minDpr, dpr - 0.2); applyDpr(); slow = 0; } else if (fast >= 4 && dpr < maxDpr) { dpr = Math.min(maxDpr, dpr + 0.15); applyDpr(); fast = 0; }
     $('#fps').textContent = `${Math.round(f)} fps · nitidez ${Math.round(dpr / maxDpr * 100)}%`; fpsN = 0; fpsT = 0; }
   requestAnimationFrame(loop);
 }

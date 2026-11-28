@@ -17,7 +17,7 @@ import './ui/presidente.js';
 import { musicOn, musicOff } from './ui/audio.js';
 import { firstCommunity, videoCard, videoFirstTime } from './ui/comunidade.js';
 import { checkUpdate } from './ui/pacotes.js';
-import { pfChip, dailyCheck, pixPending, adPreload, turboUse, myLook, eq, shopIsNew } from './ui/loja.js';
+import { pfChip, dailyCheck, pixPending, adPreload, turboUse, myLook, eq, shopIsNew, promoOn, promoCard } from './ui/loja.js';
 import { avatar as cav } from './ui/cosmetics.js';
 import './ui/eventos.js';
 import './ui/online.js';
@@ -53,7 +53,7 @@ async function title() {
     ['tslots', 'Carreiras', 'Até 3 salvas'],
     ['tcomu', 'Comunidade', 'Ideias e bugs'],
     ['tset', 'Configurações', 'Som, 3D, moeda'],
-    ['tnews', 'Novidades', 'Versão 6.2'],
+    ['tnews', 'Novidades', 'Versão 6.3'],
     ['thelp', 'Como jogar', ''],
     ['tpack', 'Pacotes', 'Escudos e times'],
   ].filter(Boolean);
@@ -70,7 +70,7 @@ async function title() {
       <button class="t2-ic" data-a="tcomu" title="Comunidade"><b>◎</b></button>
       <button class="t2-ic" data-a="tset" title="Configurações"><b>⚙</b></button>
       <button class="t2-ic" data-a="fs" title="Tela cheia"><b>⛶</b></button>${window.PranchetaNative?.googleSignIn ? `<button class="t2-ic t2-g ${gLogged() ? 'ok' : ''}" data-a="gconta" title="Conta Google"><b>${gLogged() ? '✓' : 'G'}</b></button>` : ''}
-      <span id="t2dev"></span>${pfChip()}
+      <span id="t2dev"></span>${promoOn() ? '<button class="t2-promo" data-a="tpromo"><b>OFERTA</b> R$ 1,99</button>' : ''}${pfChip()}
       <div class="t2-prof" data-a="tonline" data-v="perfil">${cav({ ...myLook(), n: m?.name || 'T' }, 34)}<div><b>${esc(m?.name || 'Novo técnico')}</b><small>${m?.rep != null && !m?.legacy ? `REP ${m.rep} · ${m.titles} títulos` : 'Bem-vindo'}</small></div></div>
     </div>
   </header>
@@ -83,7 +83,7 @@ async function title() {
       : `<div class="t2-kick">MANAGER DE FUTEBOL</div><div class="t2-hello"><b>Do sub-20 ao<br>império do futebol.</b><small>Treine, compre clubes, crie o seu time e dispute o ranking contra todo mundo.</small></div>
       <div class="t2-cta"><button class="t2-go" data-a="ng"><span>✦</span>COMEÇAR<i></i></button><div class="t2-sec2"><button class="t2-sec" data-a="tslots">☰ Carreiras salvas</button><button class="t2-sec" data-a="thelp">? Como jogar</button></div></div>`}
     </section>
-    <section class="t2-hero"><div id="t2hero"></div></section>
+    <section class="t2-hero">${heroBoard(m)}</section>
     <section class="t2-right">
       <button class="t2-tile on" data-a="tonline"><div class="t2-th"><span>ONLINE</span><em class="t2-live"><i></i>AO VIVO</em></div><b>Ranking e liga com amigos</b><small id="rclive">Técnicos do mundo todo</small></button>
       <button class="t2-tile ch" data-a="tonline" data-v="desafio"><div class="t2-th"><span>DESAFIO DA SEMANA</span><em>${ch ? `${Math.floor(chLeft / 864e5) ? Math.floor(chLeft / 864e5) + 'd ' : ''}${Math.floor((chLeft % 864e5) / 36e5)}h` : 'NOVO'}</em></div><b>${ch ? esc(ch.W.club.name) : 'Um clube, cinco jogos'}</b><small>${ch ? `Prêmio até ${ch.prize} Pranfixas${ch.best ? ` · recorde ${ch.best}` : ''}` : 'Dispute o topo'}</small></button>
@@ -92,12 +92,11 @@ async function title() {
       <div class="vid-slot t2-vid">${videoCard()}</div>
     </section>
   </main>
-  <footer class="t2-foot"><span>Lumbra Games · 6.2${build}</span><button data-a="tpack">Pacotes</button><button data-a="thelp">Ajuda</button></footer>
+  <footer class="t2-foot"><span>Lumbra Games · 6.3${build}</span><button data-a="tpack">Pacotes</button><button data-a="thelp">Ajuda</button></footer>
   </div>`;
-  import('./ui/hero3d.js').then((h) => { const el = document.getElementById('t2hero'); if (el) h.mountHero(el, { c1: m?.c1 || '#1b8f4e', c2: m?.c2 || '#ffffff', rim: '#2fe08a', name: m?.key || m?.club || 'Prancheta', crest: m?.club ? crest({ name: m.club, key: m.key, short: m.short, c1: m.c1, c2: m.c2, troph: m.troph }, 160) : '' }); }).catch((e) => console.warn('hero', e));
   devChip(); try { window.LumbraAnalytics?.onRemote(() => devChip()); } catch {}
-  if (!localStorage.getItem('prancheta.intro61')) { setTimeout(intro, 900); } else { firstCommunity(); dailyCheck(); }
-  setTimeout(contaPrompt, 3500);
+  if (!localStorage.getItem('prancheta.intro61')) { setTimeout(intro, 3700); } else { firstCommunity(); dailyCheck(); }
+  setTimeout(contaPrompt, 3500); setTimeout(promoPop, 4300);
   videoFirstTime(); musicOn(); pixPending(); adPreload(); liveCount(); window.PNOTIF?.();
 }
 // cartão do Desafio da Semana no painel da direita
@@ -111,6 +110,22 @@ async function liveCount() {
   try { const all = await window.LumbraAnalytics?.api('GET', 'pr/prof', undefined, 'shallow=true'); const n = Object.keys(all || {}).length; if (!n) return; const el = document.getElementById('rclive'); if (el) el.textContent = `${n.toLocaleString('pt-BR')} técnicos jogando`; const lb = document.querySelector('.live-badge'); if (lb) lb.innerHTML = `<i class="live-dot"></i> AO VIVO · ${n.toLocaleString('pt-BR')}`; const r = document.getElementById('rcrank'); if (r) r.textContent = `${n.toLocaleString('pt-BR')} técnicos no ranking`; } catch {}
 }
 // 6.2: painel de desenvolvedor (só para a conta ligada no Lumbra Control)
+// 6.3: tela inicial discreta — prancheta tática estática (sem 3D, custo zero)
+function heroBoard(m) {
+  const lum = (h) => { const x = String(h || '').replace('#', ''); if (x.length < 6) return 0.5; const [r, g, b] = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) / 255); return 0.3 * r + 0.59 * g + 0.11 * b; };
+  let k = (m && m.c1) || '#2fe08a'; if (lum(k) < 0.22) k = (m && m.c2 && lum(m.c2) > 0.22) ? m.c2 : '#2fe08a';
+  const F = [[50, 90], [18, 72], [39, 75], [61, 75], [82, 72], [30, 52], [50, 56], [70, 52], [22, 30], [50, 24], [78, 30]];
+  const dots = F.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i ? 3.1 : 3.4}" fill="${i ? k : '#f4c542'}" stroke="#fff" stroke-width=".7"/>`).join('');
+  const arr = '<path d="M30 52 Q 24 40 22 33" /><path d="M70 52 Q 78 42 78 33" /><path d="M50 56 L 50 28" stroke-dasharray="2 2"/>';
+  const nm = esc((m && (m.short || m.club)) || 'PRANCHETA').toUpperCase().slice(0, 12);
+  return `<div class="t2-board"><div class="t2-bigname">${nm}</div><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+  <g fill="none" stroke="#ffffff2a" stroke-width=".6"><rect x="4" y="4" width="92" height="92" rx="2"/><line x1="4" y1="4" x2="96" y2="4"/><circle cx="50" cy="4" r="13"/><rect x="26" y="78" width="48" height="18"/><rect x="38" y="89" width="24" height="7"/><path d="M40 78 A 10 10 0 0 1 60 78"/></g>
+  <g fill="none" stroke="${k}" stroke-width=".8" opacity=".7" stroke-linecap="round">${arr}</g>${dots}</svg><div class="t2-hud"><i></i>PRANCHETA TÁTICA</div></div>`;
+}
+// 6.3: oferta de R$ 1,99 bem visível ao entrar (uma vez por dia até comprar)
+function promoPop(n = 0) { try { if (!promoOn() || document.querySelector('.promo-ov') || S.G) return; if (document.querySelector('.sheet, .sheet-wrap, .modal-bg, .intro-ov, .tvc, .dld')) { if (n < 60) setTimeout(() => promoPop(n + 1), 1500); return; } const d = new Date().toDateString(); if (localStorage.getItem('prancheta.promo') === d) return; localStorage.setItem('prancheta.promo', d); H.tpromo(); } catch {} }
+H.tpromo = () => { if (!promoOn()) return; const el = document.createElement('div'); el.className = 'promo-ov'; el.innerHTML = `<div class="promo-box">${promoCard(true)}<button class="promo-x" data-a="promox">Agora não</button></div>`; el.addEventListener('click', (e) => { if (e.target === el) el.remove(); }); document.body.appendChild(el); try { window.LumbraAnalytics?.event('promo_ver', {}); } catch {} };
+H.promox = () => document.querySelector('.promo-ov')?.remove();
 function devChip() { const el = document.getElementById('t2dev'); if (!el) return; el.innerHTML = window.PISDEV?.() ? '<button class="t2-dev" data-a="tdev">DEV</button>' : ''; try { document.querySelectorAll('.pf-n').forEach((x) => { if (window.PISDEV?.()) x.textContent = '∞'; }); } catch {} }
 H.tdev = () => openSheet(`<h2>🛠️ Modo desenvolvedor</h2><p class="xs mut">Só a sua conta vê isso. Todos os itens da loja estão liberados, Pranfixas infinitas e Sócio ativo.</p>
   <div class="list">${[['dclub', '💰 +R$ 100 milhões no caixa do clube'], ['dme', '👤 +R$ 50 milhões no seu bolso'], ['dfit', '⚡ Elenco 100% descansado e sem lesões'], ['drep', '⭐ +20 de reputação'], ['dchal', '🎯 Zerar tentativas do Desafio da Semana'], ['dshop', '🛍️ Abrir a Loja']].map(([k, t]) => `<button class="li tap" data-a="ddo" data-v="${k}" style="width:100%;text-align:left"><span class="grow">${t}</span>›</button>`).join('')}</div>`);
@@ -170,12 +185,27 @@ function setHtml() {
   <div class="field"><label>Notificações (lembretes de jogos, propostas e empresas)</label>${seg('notif', [[true, 'Ligadas'], [false, 'Desligadas']])}${notifSupported() ? '<button class="btn sm" style="margin-top:6px" data-a="setnotif">🔔 Permitir notificações</button>' : '<div class="xs mut">Este navegador não suporta notificações; no APK elas funcionam.</div>'}</div>
   <div class="field"><label>Cor de destaque</label><div class="row" style="gap:8px">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch ${SET.accent === k ? 'on' : ''}" style="background:${c}" data-a="setv" data-v="accent:${k}"></button>`).join('')}</div></div>
   <div class="field"><label>Tamanho do texto</label>${seg('size', [['pequeno', 'Pequeno'], ['normal', 'Normal'], ['grande', 'Grande']])}</div>
+  <div class="field"><label>Efeitos visuais do menu</label>${seg('fx', [['auto', 'Automático'], ['lo', 'Leves (mais rápido)'], ['hi', 'Completos']])}</div>
   <div class="field"><label>Ao clicar em Continuar com jogo do seu time</label>${seg('fast', [[false, 'Abrir pré-jogo'], [true, 'Resultado rápido direto']])}</div>`;
 }
-H.setv = (v) => { const [k, x] = v.split(':'); SET[k] = typeof DEFV[k] === 'boolean' ? x === '1' : typeof DEFV[k] === 'number' ? +x : x; saveSet(); if (k === 'music') { if (SET.music && !S.G) musicOn(); else musicOff(); } if (k === 'voice' && SET.voice !== 'off') { import('./ui/audio.js').then((a) => a.say('Narração ligada. Bola rolando!', 'teste', true)); } replaceSheet(setHtml()); applyTheme(); if (S.G) render(); };
+H.setv = (v) => { const [k, x] = v.split(':'); SET[k] = typeof DEFV[k] === 'boolean' ? x === '1' : typeof DEFV[k] === 'number' ? +x : x; saveSet(); if (k === 'music') { if (SET.music && !S.G) musicOn(); else musicOff(); } if (k === 'voice' && SET.voice !== 'off') { import('./ui/audio.js').then((a) => a.say('Narração ligada. Bola rolando!', 'teste', true)); } replaceSheet(setHtml()); applyTheme(); if (k === 'fx') { try { localStorage.removeItem('prancheta.fxlo'); } catch {} perfProbe(); } if (S.G) render(); };
 const DEFV = DEF;
 H.setnotif = async () => { const ok = await askNotif(); toast(ok ? '🔔 Notificações liberadas' : 'Permissão negada ou indisponível'); };
-H.tnews = () => openSheet(`<h2>🆕 Novidades da versão 6.2</h2><div class="list">${[
+H.tnews = () => openSheet(`<h2>🆕 Novidades da versão 6.3</h2><div class="list">${[
+  ['⚡', 'Jogo mais leve: o celular é medido sozinho e os efeitos pesados desligam quando precisa (ou escolha em Configurações)'],
+  ['🎬', 'Abertura nova com os refletores da Lumbra Games e tela inicial mais limpa'],
+  ['⏩', 'Simular só para no que é muito importante e diz o motivo; a pré-temporada é escolhida sozinha'],
+  ['🌍', 'Mundial de Clubes todo ano com os campeões continentais'],
+  ['🏆', 'Seleções: Copa com 32, Copa Africana, Copa da Ásia, Copa Ouro, Liga das Nações, Finalíssima, Sub-20 e Olimpíadas'],
+  ['📺', 'Convocação estilo TV, calendário único clube + seleção e sala de troféus da seleção'],
+  ['⏰', 'Dia de fechamento da janela ao vivo'],
+  ['👕', 'Camisas com listras, faixas e metades como as reais; dono do clube pode editar o uniforme'],
+  ['📋', 'Elencos com as grandes transferências do meio de 2026 (carreiras novas)'],
+  ['🏟️', 'Torcida com humor: faixas de protesto quando vai mal, festa quando vai bem; mosaico só em fase ruim ou final'],
+  ['🛡️', 'Divisões com níveis: Bronze 3, 2, 1 até a Lenda, e prêmio maior a cada nível'],
+  ['📣', 'Chame um amigo, oferta de boas-vindas com moldura exclusiva e botão de limpar a caixa de entrada'],
+  ['🐞', 'Correções: árbitro preso na entrada, pontos do ranking, erro ao criar liga com o motivo, e mais'],
+].map(([i, t]) => `<div class="li"><span style="font-size:20px">${i}</span><span class="grow">${t}</span></div>`).join('')}</div><h3 style="margin-top:14px">Versão 6.2</h3><div class="list">${[
   ['⚽', 'Partida 3D com jogadores novos, movimentos gravados de pessoas reais e corpos diferentes'],
   ['👕', 'Uniformes com escudo no peito, número nas costas e patrocinadores de cada clube'],
   ['📺', 'Partida em tela cheia, placar de TV no estilo de cada campeonato e painel de dados'],
@@ -406,7 +436,20 @@ applySet();
 S.afterRender = afterRender; applyTheme();
 startIcons();
 try { if (window.PranchetaNative && SET.notif && !localStorage.getItem('prancheta.askedNotif')) { localStorage.setItem('prancheta.askedNotif', '1'); setTimeout(() => askNotif(), 2500); } } catch {}
+// 6.3: desempenho automático — mede o aparelho e desliga efeitos decorativos se ele for fraco ou travar
+function perfProbe() {
+  const H = document.documentElement; const set = (on) => H.classList.toggle('fx-lo', !!on);
+  let saved = null; try { saved = localStorage.getItem('prancheta.fxlo'); } catch {}
+  const weak = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
+  set(false); if (SET.fx === 'lo') return set(true); if (SET.fx === 'hi') return set(false);
+  if (saved === '1' || (saved == null && weak)) set(true);
+  let n = 0, slow = 0, last = performance.now();
+  const f = (t) => { const d = t - last; last = t; if (n > 5 && d > 34) slow++; if (++n < 150) requestAnimationFrame(f); else { const lo = slow > 25; if (lo) set(true); try { if (lo) localStorage.setItem('prancheta.fxlo', '1'); else if (saved == null && !weak) localStorage.setItem('prancheta.fxlo', '0'); } catch {} } };
+  setTimeout(() => requestAnimationFrame(f), 1500);
+  if (!window.__fxv) { window.__fxv = 1; document.addEventListener('visibilitychange', () => H.classList.toggle('fx-hid', document.hidden)); }
+}
 (async function boot() {
+  perfProbe();
   try { await loadImages(); } catch (e) { console.warn(e); }
   title();
   checkUpdate();

@@ -58,7 +58,7 @@ const payUrl = () => (RC.pay && RC.pay.on && RC.pay.url ? String(RC.pay.url).rep
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 // ---------- bônus diário ----------
-const DAILY = [10, 15, 20, 25, 30, 40, 70];
+const DAILY = [6, 8, 10, 12, 15, 20, 40]; // 6.3: mais lento de ganhar
 const dMul = () => (isVip() ? 2 : 1) * (Math.max(1, Math.min(3, +(window.PEV?.active?.()?.bonus?.daily) || 1)));
 export function dailyReady() { return W.day !== today(); }
 export function dailyCheck() { if (dailyReady()) setTimeout(() => { if (!document.querySelector('.modal-bg')) openSheet(dailyHtml()); }, 1400); }
@@ -77,7 +77,7 @@ H.pfdaily = () => {
 };
 
 // ---------- anúncio com recompensa (AdMob, só no app) ----------
-const AD_PF = 25;
+const AD_PF = 15;
 const adLimit = () => (isVip() ? 8 : 5);
 export function adsLeft() { if (W.adD !== today()) { W.adD = today(); W.adN = 0; } return Math.max(0, adLimit() - (W.adN || 0)); }
 export const adOk = () => !!window.PranchetaNative?.showAd && (RC.ads ? RC.ads.on !== false : true);
@@ -138,6 +138,7 @@ export const KITS = [
   { id: 'kit_ouro', n: 'Kit Ouro', brl: 24.9, pf: 300, items: ['fr_ouro', 'em_aguia'] },
   { id: 'kit_lenda', n: 'Kit Lenda', brl: 99.9, pf: 1000, items: ['fr_lenda', 'em_dragao', 'ban_ouro'] },
 ];
+export const PROMO = { id: 'promo199', n: 'Promoção de boas-vindas', brl: 1.99, pf: 60, items: ['ex_pioneiro'] };
 export const VIP_PACK = { id: 'vip30', vip: 30, brl: 9.9, pf: 900 };
 const brl = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');
 
@@ -150,7 +151,7 @@ const RAS = ['comum', 'raro', 'epico', 'lendario', 'exclusivo', 'evento'];
 // ---------- tela da loja ----------
 let TAB = 'dest';
 const TABS = [['dest', 'Destaques'], ['fr', 'Molduras'], ['em', 'Emblemas'], ['ban', 'Faixas'], ['tit', 'Títulos'], ['mais', 'Gol, temas e cards'], ['col', 'Minha coleção'], ['car', 'Itens de carreira'], ['comprar', 'Pranfixas'], ['socio', 'Sócio'], ['ganhar', 'Ganhar grátis']];
-export const SHOP_VER = 62;
+export const SHOP_VER = 63;
 export const shopIsNew = () => (W.seenShop || 0) < SHOP_VER || !!(evNow() && W.seenEv !== evNow().id);
 H.tloja = (v) => {
   if (v) TAB = v === 'visual' ? 'fr' : v; W.seenShop = SHOP_VER; if (evNow()) W.seenEv = evNow().id; wsave(); document.querySelectorAll('.shop-new').forEach((e) => e.remove());
@@ -174,6 +175,9 @@ function card(it, i = 0) {
   return `<button class="it-card ra-${it.ra} ${o ? 'own' : ''} ${on ? 'on' : ''}" data-a="itopen" data-v="${it.id}" style="--rc:${R.c};--d:${Math.min(i, 16) * 0.035}s"><span class="it-prev">${preview(it, lookNow(), nickName(), 58)}</span><b>${esc(it.n)}</b><small style="color:${R.c}">${R.t}</small><span class="it-act">${act}</span></button>`;
 }
 const grid = (list) => `<div class="it-grid">${list.map(card).join('')}</div>`;
+// 6.3: promoção de boas-vindas (R$ 1,99) com moldura exclusiva — some depois de comprada
+export const promoOn = () => !has('ex_pioneiro') && RC.promo !== false && !!payUrl();
+export function promoCard(big) { if (!promoOn()) return ''; return `<div class="promo ${big ? 'big' : ''}"><div class="promo-av">${cavatar({ ...lookNow(), fr: 'ex_pioneiro', n: nickName() }, big ? 96 : 70)}</div><div class="grow"><small>OFERTA DE BOAS-VINDAS · SÓ UMA VEZ</small><b>Moldura Pioneiro + ${PROMO.pf} Pranfixas</b><span class="xs">Exclusiva: não aparece na loja e nunca mais volta.</span></div><button class="promo-go" data-a="pfbuy" data-v="${PROMO.id}"><s style="text-decoration:none">só</s><b>R$ 1,99</b></button></div>`; }
 function shopHtml() {
   let body = '';
   const ev = evNow(); const sort = (a, b) => RAS.indexOf(a.ra) - RAS.indexOf(b.ra) || a.p - b.p;
@@ -181,6 +185,7 @@ function shopHtml() {
     const evItems = ev ? CAT.filter((x) => x.ev === ev.theme) : [];
     const top = ['fr_lenda', 'em_dragao', 'ban_fogos', 'g_fogo', 'fr_neon', 'em_fenix', 'em_coroa', 'ban_ouro'].map(item);
     body = `${ev ? `<div class="sh-ev" style="--e1:${EVENTS[ev.theme]?.c || '#f4c542'};--e2:${EVENTS[ev.theme]?.c2 || '#0b1210'}"><div class="grow"><small>EVENTO · termina ${new Date(ev.to).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small><b>${esc(ev.name)}</b><span class="xs">Itens que só aparecem durante o evento</span></div><button class="btn sm" data-a="evopen">Missões</button></div>${grid(evItems)}` : ''}
+    ${promoCard()}
     <div class="sh-hero"><div class="sh-hero-av">${cavatar({ ...lookNow(), n: nickName() }, 92)}</div><div class="grow"><small>SEU VISUAL</small><b>${esc(nickName())}</b><div>${titleTag(lookNow().tit)}</div><div class="xs mut" style="margin-top:4px">Moldura, emblema, faixa e título aparecem no ranking, no Desafio, na liga e no seu card.</div></div></div>
     <h3>Mais desejados</h3>${grid(top)}
     <h3>Kits</h3><div class="kit-row">${KITS.map((k) => `<div class="kit"><div class="kit-p">${k.items.map((id) => `<span>${preview(item(id), lookNow(), nickName(), 46)}</span>`).join('')}</div><b>${k.n}</b><small>${k.items.map((id) => item(id).n).join(' + ')} + ${k.pf} Pranfixas</small>${payUrl() ? `<button class="btn pri sm" data-a="pfbuy" data-v="${k.id}">${brl(k.brl)} no Pix</button>` : '<span class="xs mut">Em breve</span>'}</div>`).join('')}</div>`;
@@ -236,7 +241,8 @@ function giveVip(days) { W.vip = Math.max(Date.now(), W.vip || 0) + days * 864e5
 // ---------- compra no Pix (servidor da Lumbra no Cloudflare + Mercado Pago) ----------
 let POLL = null;
 H.pfbuy = async (id) => {
-  const url = payUrl(); if (!url) return; const pk = id === 'vip30' ? VIP_PACK : PACKS.find((p) => p.id === id) || KITS.find((p) => p.id === id); if (!pk) return;
+  document.querySelector('.promo-ov')?.remove();
+  const url = payUrl(); if (!url) return; const pk = id === 'vip30' ? VIP_PACK : id === PROMO.id ? PROMO : PACKS.find((p) => p.id === id) || KITS.find((p) => p.id === id); if (!pk) return;
   replaceSheet(`<div class="pf-pix"><h2>Gerando o Pix…</h2><div class="pf-spin"></div></div>`);
   try {
     const uid = window.LumbraAnalytics?.uid || W.dev || (W.dev = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
@@ -264,7 +270,7 @@ async function checkPay(id) {
       W.claimed.push(id); W.pend = (W.pend || []).filter((p) => p.id !== id); wsave();
       closeSheet(true);
       if (j.vip) giveVip(+j.vip || 30); else if (+j.pf) pfAdd(+j.pf, 'Compra no Pix');
-      const kit = KITS.find((k) => k.id === j.pack); for (const it of (Array.isArray(j.items) ? j.items : kit ? kit.items : [])) grant(it, 'Compra no Pix');
+      const kit = j.pack === PROMO.id ? PROMO : KITS.find((k) => k.id === j.pack); for (const it of (Array.isArray(j.items) ? j.items : kit ? kit.items : [])) grant(it, 'Compra no Pix');
       try { window.LumbraAnalytics?.event('pix_pago', { pack: String(j.pack || ''), v: +j.brl || 0 }); } catch {}
       return true;
     }
@@ -280,11 +286,11 @@ export function careerRewards(G) {
   if (!G || !G.me) return;
   const nt = G.me.titles?.length || 0;
   if (G._pfT == null) { G._pfT = nt; G._pfY = G.year; G._pfUp = G._pfUp || 0; return; }
-  if (nt > G._pfT) { const fresh = G.me.titles.slice(G._pfT); let v = 0; for (const t of fresh) { v += 30 + clamp((t.w || 3) * 6, 0, 120); try { window.PONTITLE?.(t); } catch {} } G._pfT = nt; pfAdd(v, fresh.length > 1 ? `${fresh.length} títulos conquistados` : `Título: ${fresh[0].c}`); setTimeout(() => titleCta(fresh[fresh.length - 1]), 2600); }
+  if (nt > G._pfT) { const fresh = G.me.titles.slice(G._pfT); let v = 0; for (const t of fresh) { v += 18 + clamp((t.w || 3) * 4, 0, 70); try { window.PONTITLE?.(t); } catch {} } G._pfT = nt; pfAdd(v, fresh.length > 1 ? `${fresh.length} títulos conquistados` : `Título: ${fresh[0].c}`); setTimeout(() => titleCta(fresh[fresh.length - 1]), 2600); }
   const st = G.me.stats || {}; if (G._pfV == null) { G._pfV = st.v || 0; G._pfJ = st.j || 0; }
   if ((st.v || 0) > G._pfV) { const d = st.v - G._pfV; G._pfV = st.v; try { for (let i = 0; i < Math.min(d, 5); i++) window.PONTWIN?.(); window.PEV?.track('vit', d); } catch {} }
   if ((st.j || 0) > G._pfJ) { const d = st.j - G._pfJ; G._pfJ = st.j; try { window.PEV?.track('jogos', d); } catch {} }
-  if (G.year > G._pfY) { G._pfY = G.year; pfAdd(20, 'Temporada completa'); }
+  if (G.year > G._pfY) { G._pfY = G.year; pfAdd(12, 'Temporada completa'); }
 }
 window.PPF = { add: pfAdd, spend: pfSpend, bal: pf, vip: isVip, W, frame: () => eq('fr'), watchAd };
 window.PPFCHIP = pfChip; window.PCAREER = careerRewards;

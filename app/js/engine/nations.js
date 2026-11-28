@@ -13,7 +13,7 @@ import { coachWage } from './econ.js';
 import { newCoach, tl } from './life.js';
 
 export const NAT_WEEKS = [7, 13, 27, 35];
-const GW = [38, 39, 40], KW8 = [43, 44], KW16 = [42, 43, 44];
+const GW = [38, 39, 40], KW8 = [43, 44], KW16 = [42, 43, 44], KW32 = [41, 42, 43, 44];
 const QUOTA = { GOL: 3, LD: 2, ZAG: 4, LE: 2, VOL: 2, MC: 3, MEI: 2, PE: 2, PD: 2, ATA: 3 };
 const LINE = { GOL: 'G', LD: 'D', ZAG: 'D', LE: 'D', VOL: 'M', MC: 'M', MEI: 'M', PE: 'A', PD: 'A', ATA: 'A' };
 
@@ -23,7 +23,7 @@ function news(G, txt, cat = 'sel') { G.news.unshift({ t: G.t, y: G.year, w: G.we
 // ---------------- inicialização / compatibilidade ----------------
 export function initNations(G) {
   for (const p of G.players) if (p && p.real && p.key?.startsWith('r:')) { const n = NAT_OF[p.key.slice(2)]; if (n) p.nat = n; }
-  if (G.nat && G.nat.teams) return;
+  if (G.nat && G.nat.teams) { syncNations(G); return; }
   G.nat = { teams: {}, fix: [], tours: {}, qual: {}, hist: [] };
   for (const [code, d] of Object.entries(NATIONS)) {
     const T = { code, name: d.name, flag: d.flag, c1: d.c1, c2: d.c2, rep: d.rep, base: d.base, cf: d.conf, conf: 65, squad: [], tact: { form: '4-3-3', ment: 1, press: 1 }, titles: [], j: 0, v: 0, e: 0, d: 0, pts: d.rep * 16, coach: null };
@@ -31,6 +31,17 @@ export function initNations(G) {
     appointNatAI(G, T, true);
   }
   fillVirtual(G);
+}
+// 6.3: saves antigos ganham as seleções novas e as confederações novas
+function syncNations(G) {
+  let add = false;
+  for (const [code, d] of Object.entries(NATIONS)) {
+    const T = G.nat.teams[code];
+    if (T) { T.cf = d.conf; continue; }
+    const N = { code, name: d.name, flag: d.flag, c1: d.c1, c2: d.c2, rep: d.rep, base: d.base, cf: d.conf, conf: 65, squad: [], tact: { form: '4-3-3', ment: 1, press: 1 }, titles: [], j: 0, v: 0, e: 0, d: 0, pts: d.rep * 16, coach: null };
+    G.nat.teams[code] = N; appointNatAI(G, N, true); add = true;
+  }
+  if (add) fillVirtual(G);
 }
 function fillVirtual(G) {
   for (const T of Object.values(G.nat.teams)) {
@@ -74,7 +85,7 @@ function callUps(G, tour) {
       for (const id of sq) { const p = G.players[id]; const ch = 0.025 + (['Individualista', 'Temperamental'].includes(p.per) ? 0.06 : 0) + (p.age >= 34 ? 0.08 : 0); if (rnd() < ch && !p.virt) out.push(p); }
       if (out.length) { sq = sq.filter((id) => !out.some((p) => p.id === id)); msg(G, 'Federação', `📋 Pedido de dispensa: ${out.map((p) => p.n).join(', ')}`, `${out.map((p) => `${p.n} (${p.per?.toLowerCase() || ''})`).join(', ')} pediu dispensa da convocação${out.some((p) => p.age >= 34) ? ' — alguns veteranos pensam em se despedir da seleção' : ''}. A federação convocou substitutos automaticamente.`); for (const p of autoSquad(G, T.code)) if (sq.length < 23 && !sq.includes(p)) sq.push(p); }
       T.squad = sq; T.callT = G.t; me.natSquad = sq.slice();
-      msg(G, 'Federação', `📋 Convocação: ${T.flag} ${T.name}`, `${tour ? 'Lista para o torneio' : 'Lista para a data FIFA'} definida com ${sq.length} jogadores. Você pode ajustar na aba Seleção antes do jogo.`);
+      msg(G, 'Federação', `📋 Convocação: ${T.flag} ${T.name}`, `${tour ? 'Lista para o torneio' : 'Lista para a data FIFA'} definida com ${sq.length} jogadores. Você pode ajustar na aba Seleção antes do jogo.`, { tv: { code: T.code, list: sq.slice(), tour: !!tour } });
     } else { T.squad = autoSquad(G, T.code); T.callT = G.t; }
   }
 }
@@ -95,11 +106,19 @@ export function natSetupYear(G) {
   } else {
     for (const w of NAT_WEEKS) { const codes = shuffle(Object.keys(G.nat.teams)); for (let i = 0; i + 1 < codes.length; i += 2) addFix(G, { w, comp: 'AMI', h: codes[i], a: codes[i + 1], st: 'a' }); }
   }
-  if (y % 4 === 2 && y > 2026) makeTour(G, 'WC', 'Copa do Mundo ' + y, qualified(G, y - 3), 16);
+  const byCf = (cf, n) => Object.values(G.nat.teams).filter((t) => t.cf === cf).sort((a, b) => b.pts - a.pts).slice(0, n).map((t) => t.code);
+  if (y % 4 === 2 && y > 2026) makeTour(G, 'WC', 'Copa do Mundo ' + y, qualified(G, y - 3), 32);
   if (y % 4 === 0) {
-    makeTour(G, 'CA', 'Copa América ' + y, Object.values(G.nat.teams).filter((t) => t.cf === 'SA').map((t) => t.code).concat(['MX']), 8);
-    makeTour(G, 'EU', 'Eurocopa ' + y, Object.values(G.nat.teams).filter((t) => t.cf === 'EU').sort((a, b) => b.rep - a.rep).slice(0, 8).map((t) => t.code), 8);
+    makeTour(G, 'CA', 'Copa América ' + y, byCf('SA', 10).concat(byCf('NC', 6)), 16);
+    makeTour(G, 'EU', 'Eurocopa ' + y, byCf('EU', 16), 16);
+    makeTour(G, 'AFC', 'Copa Africana de Nações ' + y, byCf('AF', 8), 8);
+    makeTour(G, 'ASI', 'Copa da Ásia ' + y, byCf('AS', 8), 8);
+    makeTour(G, 'GLD', 'Copa Ouro ' + y, byCf('NC', 8), 8);
   }
+  if (y % 4 === 1 || y % 4 === 3) makeTour(G, 'LN', 'Liga das Nações ' + y, byCf('EU', 16), 16);
+  // Finalíssima: campeão da Euro x campeão da Copa América do ano anterior
+  if (y % 4 === 1) { const eu = G.nat.hist.find((x) => x.y === y - 1 && /^Eurocopa/.test(x.c)), ca = G.nat.hist.find((x) => x.y === y - 1 && /^Copa América/.test(x.c));
+    if (eu && ca && eu.ch !== ca.ch) { const f = addFix(G, { w: 45, comp: 'FIN', h: eu.ch, a: ca.ch, st: 'ko', r: 0 }); G.nat.tours.FIN = { id: 'FIN', name: 'Finalíssima ' + y, teams: [eu.ch, ca.ch], groups: [], table: {}, ko: [[f.i]], kw: [45], champion: null, phase: 'ko' }; news(G, `🌍 Finalíssima ${y}: ${team(G, eu.ch).flag} ${team(G, eu.ch).name} x ${team(G, ca.ch).flag} ${team(G, ca.ch).name} na semana 46.`); } }
 }
 export function qualified(G, cs) {
   const Q = G.nat.qual[cs]; const out = [];
@@ -109,7 +128,7 @@ export function qualified(G, cs) {
     const ord = tab ? qualTable(tab) : teams.sort((a, b) => team(G, b).rep - team(G, a).rep);
     out.push(...ord.slice(0, d.spots));
   }
-  return out.slice(0, 16);
+  return out.slice(0, 32);
 }
 export function qualTable(tab) { return Object.keys(tab).sort((a, b) => tab[b].pts - tab[a].pts || (tab[b].gf - tab[b].ga) - (tab[a].gf - tab[a].ga) || tab[b].gf - tab[a].gf); }
 function makeTour(G, id, name, teams, size) {
@@ -117,7 +136,7 @@ function makeTour(G, id, name, teams, size) {
   const sorted = teams.slice().sort((a, b) => team(G, b).pts - team(G, a).pts);
   const ng = size / 4; const groups = Array.from({ length: ng }, () => []);
   for (let pot = 0; pot < 4; pot++) shuffle(sorted.slice(pot * ng, pot * ng + ng)).forEach((c, i) => groups[i].push(c));
-  const T = { id, name, teams, groups, table: {}, ko: [], kw: size === 16 ? KW16 : KW8, champion: null, phase: 'g' };
+  const T = { id, name, teams, groups, table: {}, ko: [], kw: size === 32 ? KW32 : size === 16 ? KW16 : KW8, champion: null, phase: 'g' };
   for (const c of teams) T.table[c] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
   groups.forEach((g, gi) => { roundRobin(g).forEach((r, ri2) => r.forEach(([h, a]) => addFix(G, { w: GW[ri2], comp: id, h, a, st: 'g', g: gi }))); });
   G.nat.tours[id] = T;
@@ -201,7 +220,7 @@ function finishTour(G, T, ch, ru) {
   const C = team(G, ch); C.titles.push({ y: G.year, c: T.name }); C.conf = clamp(C.conf + 25, 0, 100);
   news(G, `🏆 ${C.flag} ${C.name} é campeã da ${T.name}!`); tl(G, `🏆 ${C.name} campeã: ${T.name}`, 'titulo');
   G.nat.hist.push({ y: G.year, c: T.name, ch, ru });
-  const w = T.id === 'WC' ? 25 : 12;
+  const w = T.id === 'WC' ? 25 : T.id === 'LN' || T.id === 'FIN' ? 8 : 12;
   if (G.me.nat && G.me.nat.code === ch) { G.me.titles.push({ y: G.year, c: T.name, club: C.name, w, nat: true }); G.me.rep = clamp(G.me.rep + (T.id === 'WC' ? 20 : 10), 1, 99); G.me.pop = clamp(G.me.pop + 15, 0, 100); G.me.xp += 120; msg(G, 'Federação', `🏆 Campeão! ${T.name}`, `Você levou ${C.name} ao título da ${T.name}! Seu nome entra para a história.`); tl(G, `🏆 ${G.me.name} conquista a ${T.name} com ${C.name}`, 'user'); }
   else if (C.coach?.id != null) { const k = G.coaches[C.coach.id]; if (k) { k.titles.push({ y: G.year, c: T.name, club: C.name, w }); k.rep = clamp(k.rep + w * 0.5, 3, 97); } }
 }
@@ -209,7 +228,7 @@ function finishTour(G, T, ch, ru) {
 // ---------------- semana: convocações, vagas, técnico do usuário ----------------
 export function natWeek(G) {
   const me = G.me;
-  if ([6, 12, 26, 34].includes(G.week) && G.nat.fix.some((f) => f.w === G.week + 1)) callUps(G, false);
+  if ([6, 12, 26, 34, 44].includes(G.week) && G.nat.fix.some((f) => f.w === G.week + 1)) callUps(G, false);
   if (G.week === 37 && Object.keys(G.nat.tours).length) callUps(G, true);
   if (me.nat) { me.money += Math.round(me.nat.wage * 0.75); }
   // vagas
@@ -248,7 +267,7 @@ export function natFire(G, why) {
 export function natObjective(G, code) {
   const T = team(G, code); const y = G.year;
   if (G.nat.tours.WC?.teams.includes(code)) return T.rep >= 88 ? 'Ser campeão do mundo' : T.rep >= 78 ? 'Chegar às semifinais da Copa' : 'Passar da fase de grupos da Copa';
-  if (G.nat.tours.CA?.teams.includes(code) || G.nat.tours.EU?.teams.includes(code)) return T.rep >= 88 ? 'Vencer o torneio continental' : 'Chegar à semifinal do torneio continental';
+  const tc = Object.values(G.nat.tours).find((x) => x.id !== 'WC' && x.id !== 'FIN' && x.teams.includes(code)); if (tc) return T.rep >= 86 ? `Vencer a ${tc.name}` : `Chegar à semifinal da ${tc.name}`;
   if (cycleStart(y) != null) return `Classificar para a Copa (top ${CONFS[T.cf].spots} das ${CONFS[T.cf].n})`;
   return 'Fazer bons amistosos e montar a base para o próximo ciclo';
 }
@@ -269,7 +288,19 @@ export function natSeasonEnd(G) {
     T.conf = clamp(T.conf + (reached - want) * 12, 0, 100);
   }
   for (const T of Object.values(G.nat.teams)) { T.rep = clamp(Math.round(T.rep * 0.9 + (T.pts / 16) * 0.1), 50, 97); }
+  // torneios de base (simulados): Mundial Sub-20 nos anos ímpares e Olimpíadas a cada 4 anos
+  try { if (y % 2 === 1) simYouth(G, 'Copa do Mundo Sub-20 ' + y, 16); if (y % 4 === 0) simYouth(G, 'Futebol Olímpico ' + y, 16); } catch (e) { console.warn(e); }
   // aposentados virtuais repostos
   fillVirtual(G);
 }
 export function natSeasonAge(G) { for (const p of G.players) if (p && p.virt && p.age >= 34) { p.club = -2; p.ret = true; } }
+
+// torneio de base simulado (força = reputação da seleção + sorte); entra na história e nas notícias
+function simYouth(G, name, n) {
+  let left = Object.values(G.nat.teams).map((t) => ({ c: t.code, s: t.rep + rnd() * 18 })).sort((a, b) => b.s - a.s).slice(0, n).map((x) => x.c);
+  let ru = null;
+  while (left.length > 1) { const nx = []; for (let i = 0; i < left.length; i += 2) { const a = left[i], b = left[i + 1]; const pa = team(G, a).rep, pb = team(G, b).rep; const w = rnd() < 0.5 + (pa - pb) / 80 ? a : b; if (left.length === 2) ru = w === a ? b : a; nx.push(w); } left = shuffle(nx); }
+  const ch = left[0]; const C = team(G, ch); C.titles.push({ y: G.year, c: name, base: true });
+  G.nat.hist.push({ y: G.year, c: name, ch, ru, base: true });
+  news(G, `🏅 ${C.flag} ${C.name} conquista o ${name}!`);
+}

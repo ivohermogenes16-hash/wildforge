@@ -532,6 +532,8 @@ function endSeason(G) {
   seasonAwards(G); try { bigAwards(G); seasonRecap(G); } catch (e) { console.warn(e); } secondaryEnd(G); loansSeasonEnd(G);
   // classificação continental
   G.qual = continentalQual(G);
+  // 6.3: vagas do Mundial de Clubes da próxima temporada (campeões continentais primeiro)
+  try { G.munQ = [...new Set(['UCL', 'LIB', 'UEL', 'SUD', 'CCC', 'ACL', 'CAF'].map((k) => G.comps[k]?.champion).filter((x) => x != null))]; } catch {}
   // acesso e rebaixamento
   const moves = [];
   const byCountry = {};

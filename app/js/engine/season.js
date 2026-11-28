@@ -152,6 +152,26 @@ export function setupSeason(G) {
     comp.koWeeks = CONT_KO_WEEKS; comp.koQual = 2;
     G.comps[cont.id] = comp;
   }
+  setupMundial(G);
+}
+
+// 6.3: Mundial de Clubes — campeões continentais da temporada anterior + melhores do mundo, mata-mata em campo neutro
+const MUN_WEEKS = [22, 23, 24];
+function setupMundial(G) {
+  try {
+    const repSort = (a, b) => G.clubs[b].rep - G.clubs[a].rep;
+    const ok = (id) => G.clubs[id] && G.clubs[id].league && !G.clubs[id].u20;
+    let ids = (G.munQ || []).filter(ok);
+    if (ids.length < 4) for (const k of ['UCL', 'LIB', 'UEL', 'SUD', 'CCC', 'ACL', 'CAF']) { const b = (G.comps[k]?.clubs || []).filter((x) => ok(x) && !ids.includes(x)).sort(repSort)[0]; if (b != null) ids.push(b); }
+    const pool = [...new Set(Object.values(G.comps).filter((k) => k.kind === 'cont').flatMap((k) => k.clubs))].filter(ok).sort(repSort);
+    for (const id of pool) { if (ids.length >= 8) break; if (!ids.includes(id)) ids.push(id); }
+    ids = [...new Set(ids)].slice(0, 8); if (ids.length < 8) return;
+    const comp = newComp({ id: 'MUN', kind: 'cont', name: 'Mundial de Clubes', short: 'Mundial', country: 'WORLD', org: 'FIFA', clubs: ids, prize: 100e6, phase: 'ko', neutral: true });
+    comp.koWeeks = MUN_WEEKS;
+    const s = ids.slice().sort(repSort); const pairs = [[s[0], s[7]], [s[3], s[4]], [s[1], s[6]], [s[2], s[5]]];
+    startKO(G, comp, pairs, 0);
+    G.comps.MUN = comp;
+  } catch (e) { console.warn('mundial', e); }
 }
 
 export function defaultQual(G, id) {

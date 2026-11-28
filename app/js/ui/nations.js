@@ -50,7 +50,7 @@ VIEWS.nat = () => {
   const T = team(G, n.code); const sub = S.sub.nat || 'conv';
   const nf = nextNatFix(G);
   let h = `<div class="card hero-card" style="--c1:${T.c1};--c2:${T.c2}"><div class="row" style="gap:12px"><div style="font-size:40px">${T.flag}</div><div class="grow"><div class="xb" style="font-size:17px">Seleção ${esc(T.name)}</div><div class="xs mut">🎯 ${esc(natObjective(G, n.code))} · ${n.j || 0}J ${n.v || 0}V ${n.e || 0}E ${n.d || 0}D · ${money(n.wage)}/sem.</div></div><div style="text-align:right"><div class="xs mut">Federação</div><b class="${T.conf < 30 ? 'bad' : 'ok'}">${Math.round(T.conf)}%</b></div></div>${nf ? `<div class="xs" style="margin-top:6px">Próximo jogo: <b>${nm(G, nf.h)} x ${nm(G, nf.a)}</b> · ${esc(compN(G, nf))} · ${wk(nf.w)}</div>` : ''}</div>`;
-  h += `<div class="seg">${[['conv', 'Convocação'], ['tat', 'Tática'], ['jogos', 'Jogos'], ['comp', 'Competições']].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-a="sub" data-v="nat:${k}">${l}</button>`).join('')}</div>`;
+  h += `<div class="seg">${[['conv', 'Convocação'], ['tat', 'Tática'], ['jogos', 'Jogos'], ['cal', 'Calendário'], ['comp', 'Competições'], ['trof', 'Troféus']].map(([k, l]) => `<button class="${sub === k ? 'on' : ''}" data-a="sub" data-v="nat:${k}">${l}</button>`).join('')}</div>`;
   if (sub === 'conv') {
     const sq = new Set(G.me.natSquad || []);
     const el = eligible(G, n.code).sort((a, b) => b.ovr - a.ovr).slice(0, 70);
@@ -64,10 +64,28 @@ VIEWS.nat = () => {
   } else if (sub === 'jogos') {
     const fx = G.nat.fix.filter((f) => f.h === n.code || f.a === n.code);
     h += `<div class="card flat"><div class="list">${fx.map((f) => `<div class="li sm"><span class="xs mut" style="width:46px">${wk(f.w)}</span><span class="grow">${nm(G, f.h)} <b>${f.hg != null ? `${f.hg}–${f.ag}${f.pen ? '*' : ''}` : 'x'}</b> ${nm(G, f.a)}</span><span class="xs mut">${esc(compN(G, f))}</span></div>`).join('') || '<div class="empty">Sem jogos marcados nesta temporada.</div>'}</div></div>`;
-  } else h += compsView(G, T.cf);
+  } else if (sub === 'cal') h += calView(G, n.code);
+  else if (sub === 'trof') h += trophyView(G, T);
+  else h += compsView(G, T.cf);
   h += `<button class="btn sm red blk" style="margin-top:6px" data-a="natquit">Deixar a seleção</button>`;
   return h;
 };
+// 6.3: calendário único (clube + seleção) e sala de troféus da seleção
+function calView(G, code) {
+  const myc = G.me.job ? G.me.job.cid : null; const rows = [];
+  if (myc != null) for (const f of G.fix.filter((x) => (x.h === myc || x.a === myc) && x.w >= G.week && (G.comps[x.c]?.kind === 'youth') === !!G.me.job?.youth).slice(0, 60)) { const o = G.clubs[f.h === myc ? f.a : f.h]; rows.push({ w: f.w, s: f.s, t: 'c', txt: `${f.h === myc ? 'vs' : '@'} ${esc(o?.name || '?')}`, c: esc(G.comps[f.c]?.short || G.comps[f.c]?.name || '') }); }
+  for (const f of G.nat.fix.filter((x) => (x.h === code || x.a === code) && x.hg == null)) rows.push({ w: f.w, s: 0, t: 'n', txt: `${nm(G, f.h === code ? f.a : f.h)}`, c: esc(compN(G, f)) });
+  rows.sort((a, b) => a.w - b.w || a.s - b.s);
+  const clash = new Set(rows.filter((r) => r.t === 'n').map((r) => r.w).filter((w) => rows.some((x) => x.t === 'c' && x.w === w && x.s === 0)));
+  return `<div class="card flat"><div class="xs mut" style="margin-bottom:6px">Jogos do seu clube e da seleção na mesma lista. ${clash.size ? '⚠️ Semanas com jogo do clube e da seleção estão marcadas: o clube joga com o auxiliar.' : ''}</div><div class="list">${rows.map((r) => `<div class="li sm ${clash.has(r.w) && r.t === 'c' && r.s === 0 ? 'warn' : ''}"><span class="xs mut" style="width:46px">${wk(r.w)}</span><span class="pill ${r.t === 'n' ? 'y' : 'g'}" style="min-width:58px;text-align:center">${r.t === 'n' ? 'SELEÇÃO' : 'CLUBE'}</span><span class="grow ell">${r.txt}</span><span class="xs mut ell" style="max-width:40%">${r.c}</span></div>`).join('') || '<div class="empty">Sem jogos marcados.</div>'}</div></div>`;
+}
+function trophyView(G, T) {
+  const mine = (G.me.titles || []).filter((t) => t.nat);
+  const hist = G.nat.hist.filter((x) => x.ch === T.code || x.ru === T.code);
+  return `<div class="card"><h3>🏆 Seus títulos com seleções</h3>${mine.length ? `<div class="troph">${mine.map((t) => `<div class="tr-it"><span class="tr-cup">🏆</span><small>${esc(t.c)}</small></div>`).join('')}</div>` : '<div class="xs mut">Nenhum ainda. A primeira taça é a mais especial!</div>'}</div>
+  <div class="card"><h3>${T.flag} Sala de troféus de ${esc(T.name)}</h3>${T.titles.length ? `<div class="troph">${T.titles.map((t) => `<div class="tr-it"><span class="tr-cup">${t.base ? '🏅' : '🏆'}</span><small>${esc(t.c)}</small></div>`).join('')}</div>` : '<div class="xs mut">Nenhum título no jogo ainda.</div>'}
+  ${hist.length ? `<h3 style="margin-top:8px">Finais</h3>${hist.slice().reverse().map((x) => `<div class="kv sm"><span>${esc(x.c)}</span><b>${x.ch === T.code ? '🏆 Campeã' : '🥈 Vice'}${x.ru && x.ch === T.code ? ` sobre ${nm(G, x.ru)}` : ` para ${nm(G, x.ch)}`}</b></div>`).join('')}` : ''}</div>`;
+}
 function natXiView(G, T) {
   const lu = natLineup(G, T.code); const manual = natXiOk(G, T); const form = formOf(T.tact);
   const bad = T.xi && !manual;
@@ -105,10 +123,10 @@ function compsView(G, cf) {
   }
   const cs = Object.keys(G.nat.qual).map(Number).sort().pop();
   if (cs && G.year - cs <= 2) {
-    for (const [k, d] of Object.entries(CONFS)) { if (cf && cf !== k && !S.allQ) continue; const tab = G.nat.qual[cs][k].tab; h += `<div class="card"><h3>${esc(d.n)} (Copa ${cs + 3}) · ${d.spots} vagas</h3><table class="tb"><tr><th>#</th><th class="l">Seleção</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>P</th></tr>${qualTable(tab).map((c, i) => `<tr class="${G.me.nat?.code === c ? 'me' : ''}"><td class="${i < d.spots ? 'zone-up' : ''}">${i + 1}</td><td class="l">${nm(G, c)}</td><td>${tab[c].p}</td><td>${tab[c].w}</td><td>${tab[c].d}</td><td>${tab[c].l}</td><td>${tab[c].gf - tab[c].ga}</td><td class="b">${tab[c].pts}</td></tr>`).join('')}</table></div>`; }
+    for (const [k, d] of Object.entries(CONFS)) { if (cf && cf !== k && !S.allQ) continue; const tab = G.nat.qual[cs][k]?.tab; if (!tab) continue; h += `<div class="card"><h3>${esc(d.n)} (Copa ${cs + 3}) · ${d.spots} vagas</h3><table class="tb"><tr><th>#</th><th class="l">Seleção</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th><th>P</th></tr>${qualTable(tab).map((c, i) => `<tr class="${G.me.nat?.code === c ? 'me' : ''}"><td class="${i < d.spots ? 'zone-up' : ''}">${i + 1}</td><td class="l">${nm(G, c)}</td><td>${tab[c].p}</td><td>${tab[c].w}</td><td>${tab[c].d}</td><td>${tab[c].l}</td><td>${tab[c].gf - tab[c].ga}</td><td class="b">${tab[c].pts}</td></tr>`).join('')}</table></div>`; }
     if (cf) h += `<button class="btn sm blk" data-a="allq">${S.allQ ? 'Ver só minhas eliminatórias' : 'Ver todas as eliminatórias'}</button>`;
   }
-  return h || '<div class="empty">Nenhuma competição de seleções em andamento. Copa do Mundo em 2030, 2034…; Copa América e Eurocopa em 2028, 2032…; eliminatórias nos anos entre elas.</div>';
+  return h || '<div class="empty">Nenhuma competição de seleções em andamento. Copa do Mundo (32 seleções) em 2030, 2034…; Copa América, Eurocopa, Copa Africana, Copa da Ásia e Copa Ouro em 2028, 2032…; Liga das Nações e eliminatórias nos anos entre elas; Finalíssima no ano seguinte à Euro.</div>';
 }
 H.allq = () => { S.allQ = !S.allQ; render(); };
 
@@ -117,7 +135,7 @@ export function natWorldView(G) {
   const teams = Object.values(G.nat.teams).sort((a, b) => b.pts - a.pts);
   const vac = (G.nat.vac || []).filter((v) => !team(G, v.code).coach);
   return `<div class="cols2"><div><div class="card flat tbl-card"><h3 style="padding:6px">Ranking de seleções</h3><table class="tb"><tr><th>#</th><th class="l">Seleção</th><th class="l">Técnico</th><th>Pts</th><th>Títulos</th></tr>${teams.map((t, i) => `<tr class="${G.me.nat?.code === t.code ? 'me' : ''}"><td>${i + 1}</td><td class="l">${t.flag} ${esc(t.name)}</td><td class="l sm ell" style="max-width:120px">${esc(t.coach?.n || 'vago')}</td><td>${Math.round(t.pts)}</td><td>${t.titles.length}</td></tr>`).join('')}</table></div></div>
-  <div>${vac.length ? `<div class="card"><h3>Seleções sem técnico</h3>${vac.map((v) => { const t = team(G, v.code); const ch = Math.max(0.03, Math.min(0.9, 0.6 - (t.rep - G.me.rep - (G.me.pop || 0) / 10) * 0.035)); return `<div class="li"><span class="grow">${t.flag} <b>${esc(t.name)}</b> <span class="xs mut">rep ${t.rep} · ${money(natWage(t))}/sem.</span></span><button class="btn sm ${ch > 0.4 ? 'pri' : ''}" data-a="natapply" data-v="${v.code}">${Math.round(ch * 100)}%</button></div>`; }).join('')}</div>` : ''}
+  <div>${vac.length ? `<div class="card"><h3>Seleções sem técnico</h3>${vac.map((v) => { const t = team(G, v.code); const ch = Math.max(0.03, Math.min(0.9, 0.6 - (t.rep - G.me.rep - (G.me.pop || 0) / 10) * 0.035)); return `<div class="li"><span class="grow">${t.flag} <b>${esc(t.name)}</b> <span class="xs mut">rep ${t.rep} · ${money(natWage(t))}/sem.</span></span><button class="btn sm ${ch > 0.4 ? 'pri' : ''}" data-a="natapply" data-v="${v.code}">Candidatar · ${Math.round(ch * 100)}% de chance</button></div>`; }).join('')}<p class="xs mut" style="margin-top:6px">Dá para treinar clube e seleção ao mesmo tempo. A chance sobe com sua reputação e popularidade; dá para tentar de novo na semana seguinte.</p></div>` : `<div class="card"><h3>Seleções sem técnico</h3><div class="xs mut">Nenhuma vaga aberta agora. Quando uma seleção demitir o técnico, ela aparece aqui e você pode se candidatar.</div></div>`}
   ${compsView(G, null)}
   <div class="card"><h3>Campeões</h3>${G.nat.hist.slice().reverse().map((x) => `<div class="kv sm"><span>🏆 ${esc(x.c)}</span><b>${nm(G, x.ch)}</b></div>`).join('') || '<div class="xs mut">Ainda nenhum torneio disputado no jogo.</div>'}</div></div></div>`;
 }

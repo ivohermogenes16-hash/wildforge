@@ -13,7 +13,7 @@ let uidc = 0;
 export const uid = () => Date.now().toString(36) + (uidc++).toString(36) + Math.floor(rnd() * 1e6).toString(36);
 
 export function genName(nat) {
-  const N = NAMES[nat] || NAMES_EXTRA[nat] || NAMES[NAME_POOL_OF[nat]] || NAMES.BR;
+  const N = NAMES[nat] || NAMES_EXTRA[nat] || NAMES[NAME_POOL_OF[nat]] || NAMES_EXTRA[NAME_POOL_OF[nat]] || NAMES.BR;
   if (nat === 'BR' && rnd() < 0.28) return pick(N.nick) + (rnd() < 0.3 ? ' ' + pick(N.last) : '');
   return pick(N.first) + ' ' + pick(N.last);
 }

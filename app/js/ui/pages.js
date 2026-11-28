@@ -20,6 +20,7 @@ import { LEAGUES } from '../data/leagues.js';
 import { clubLevel } from '../engine/world.js';
 import { attrs, youthPrice } from '../engine/youth.js';
 import { revealPlayer, ITR } from '../engine/life.js';
+import { kitOf, KIT_PATS } from '../data/kits.js';
 
 // ---------- Avançar ----------
 H.continue = () => {
@@ -40,7 +41,30 @@ H.continue = () => {
   const nw = G.inbox.length - before;
   if (G.year !== y0) toast(`🎉 Nova temporada ${G.year}!`, 3000);
   else if (nw > 0) toast(`📩 ${nw} nova(s) mensagem(ns)`);
+  try { deadlineCheck(G); } catch (e) { console.warn('deadline', e); }
 };
+// 6.3: último dia da janela de transferências AO VIVO
+function deadlineCheck(G) {
+  if (!G.me.job || G.me.job.youth) return; const wi = windowInfo(G); if (!wi.open || wi.left !== 0) return;
+  const key = `${G.year}-${G.week}`; if (G._dl === key) return; G._dl = key; save();
+  setTimeout(() => deadlineDay(G, wi), 700);
+}
+function deadlineDay(G, wi) {
+  const pool = G.news.filter((n) => n.cat === 'mercado' && n.y === G.year && n.w >= G.week - 2).slice(0, 14).map((n) => n.txt);
+  const rum = G.news.filter((n) => n.cat === 'rumor' && n.y === G.year).slice(0, 4).map((n) => n.txt);
+  const items = pool.concat(rum.map((t) => '🗞️ ' + t)).slice(0, 14); if (!items.length) items.push('Mercado agitado: clubes correm contra o relógio.');
+  const el = document.createElement('div'); el.className = 'dld';
+  el.innerHTML = `<div class="dld-box"><div class="dld-top"><span class="tvc-live">● AO VIVO</span><b>DIA DE FECHAMENTO DA JANELA</b><span class="dld-clock" id="dlclk">18:00</span></div>
+  <div class="dld-feed" id="dlfeed"></div><div class="dld-bar"><div class="xs">A janela fecha à meia-noite (${esc(wi.until || '')}). Ainda dá tempo de fechar negócio esta semana.</div>
+  <div class="row" style="gap:6px;margin-top:6px"><button class="btn pri grow" data-a="dlgo">💼 Ir ao mercado</button><button class="btn grow" data-a="dlx">Fechar</button></div></div></div>`;
+  document.body.appendChild(el);
+  let i = 0, min = 18 * 60; const feed = el.querySelector('#dlfeed'); const clk = el.querySelector('#dlclk');
+  const tick = setInterval(() => { if (!document.body.contains(el)) { clearInterval(tick); return; } min = Math.min(23 * 60 + 59, min + 9); clk.textContent = `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`; if (min >= 23 * 60 + 59) { clk.classList.add('end'); clearInterval(tick); } }, 120);
+  const add = () => { if (!document.body.contains(el) || i >= items.length) return; const t = items[i++]; const d = document.createElement('div'); d.className = 'dld-it'; d.innerHTML = `<span>${clk.textContent}</span><b>${/^💰|^✍️/.test(t) ? 'URGENTE' : 'BASTIDORES'}</b>${esc(t)}`; feed.prepend(d); setTimeout(add, 1600 + Math.random() * 1200); };
+  setTimeout(add, 400);
+}
+H.dlx = () => document.querySelector('.dld')?.remove();
+H.dlgo = () => { H.dlx(); S.tab = 'mk'; S.page = null; render(); };
 
 // ---------- Jogador ----------
 H.player = (v) => {
@@ -315,10 +339,40 @@ H.inv = (v) => {
   toast(r); render(); save();
 };
 
+// ---------- 6.3: editor de uniforme (só para clubes que você controla) ----------
+const KCOL = ['#ffffff', '#111111', '#c8102e', '#e30613', '#7a0f2a', '#f36c21', '#f5c400', '#00613c', '#00954c', '#2fe08a', '#4ab2e8', '#0d80bf', '#0a3d91', '#1d2e5f', '#6b2fa0', '#9e9e9e'];
+function shirtSvg(k, size = 120) {
+  const id = 'ks' + Math.random().toString(36).slice(2, 7); const W = 100;
+  let pat = '';
+  if (k.p === 1) pat = Array.from({ length: 7 }, (_, i) => i % 2 ? `<rect x="${i * 14.3}" y="0" width="14.3" height="100" fill="${k.f2}"/>` : '').join('');
+  else if (k.p === 2) pat = Array.from({ length: 9 }, (_, i) => i % 2 ? `<rect x="0" y="${i * 11.2}" width="100" height="11.2" fill="${k.f2}"/>` : '').join('');
+  else if (k.p === 3) pat = `<polygon points="10,10 30,10 95,95 75,95" fill="${k.f2}"/>`;
+  else if (k.p === 4) pat = `<rect x="50" y="0" width="50" height="100" fill="${k.f2}"/>`;
+  else if (k.p === 5) pat = `<rect x="38" y="0" width="24" height="100" fill="${k.f2}"/>`;
+  else if (k.p === 6) pat = `<rect x="0" y="36" width="100" height="16" fill="${k.f2}"/>`;
+  else if (k.p === 7) pat = `<polygon points="22,16 50,48 78,16 78,30 50,62 22,30" fill="${k.f2}"/>`;
+  else if (k.p === 8) pat = Array.from({ length: 9 }, (_, i) => i % 3 ? `<rect x="${i * 11.2}" y="0" width="11.2" height="100" fill="${i % 3 === 1 ? k.f2 : k.f3}"/>` : '').join('');
+  return `<svg viewBox="0 0 ${W} 110" width="${size}" height="${size * 1.1}"><defs><clipPath id="${id}"><path d="M30 6 L42 2 Q50 9 58 2 L70 6 L96 22 L86 42 L76 36 L76 98 L24 98 L24 36 L14 42 L4 22 Z"/></clipPath></defs><g clip-path="url(#${id})"><rect width="100" height="110" fill="${k.f}"/>${pat}</g><path d="M30 6 L42 2 Q50 9 58 2 L70 6 L96 22 L86 42 L76 36 L76 98 L24 98 L24 36 L14 42 L4 22 Z" fill="none" stroke="#0008" stroke-width="1.5"/><rect x="24" y="98" width="52" height="10" rx="2" fill="${k.s}" stroke="#0008"/></svg>`;
+}
+let KE = null;
+H.kited = (v) => { const G = S.G; const c = G.clubs[+v]; if (!c || !controls(G, c)) { toast('Só o dono pode mudar o uniforme.'); return; } KE = { cid: c.id, k: { ...kitOf(c) } }; openSheet(kitEdHtml()); };
+function kitEdHtml() {
+  const c = S.G.clubs[KE.cid]; const k = KE.k;
+  const sw = (key) => `<div class="kit-sw">${KCOL.map((x) => `<button class="${k[key] === x ? 'on' : ''}" style="background:${x}" data-a="kitc" data-v="${key}:${x}"></button>`).join('')}</div>`;
+  return `<h2>🎽 Uniforme do ${esc(c.name)}</h2><div class="kit-ed"><div class="kit-prev">${shirtSvg(k, 130)}</div><div class="grow">
+  <div class="field"><label>Modelo</label><div class="chips" style="flex-wrap:wrap">${KIT_PATS.map((n, i) => `<span class="chip ${k.p === i ? 'on' : ''}" data-a="kitp" data-v="${i}">${n}</span>`).join('')}</div></div>
+  <div class="field"><label>Cor principal</label>${sw('f')}</div>${k.p ? `<div class="field"><label>Segunda cor</label>${sw('f2')}</div>` : ''}${k.p === 8 ? `<div class="field"><label>Terceira cor</label>${sw('f3')}</div>` : ''}<div class="field"><label>Calção</label>${sw('s')}</div></div></div>
+  <p class="xs mut">Sem escudos nem marcas reais. O uniforme novo vale a partir do próximo jogo.</p><div class="row"><button class="btn grow" data-a="kitreset">Voltar ao original</button><button class="btn pri grow" data-a="kitsave">Salvar uniforme</button></div>`;
+}
+H.kitp = (v) => { KE.k.p = +v; replaceSheet(kitEdHtml()); };
+H.kitc = (v) => { const [k, x] = v.split(':'); KE.k[k] = x; replaceSheet(kitEdHtml()); };
+H.kitsave = () => { const c = S.G.clubs[KE.cid]; c.kit = { p: KE.k.p, f: KE.k.f, f2: KE.k.f2, f3: KE.k.f3, s: KE.k.s }; save(); closeSheet(); toast('Uniforme salvo!', 2000, 'ok'); };
+H.kitreset = () => { const c = S.G.clubs[KE.cid]; delete c.kit; KE.k = { ...kitOf(c) }; replaceSheet(kitEdHtml()); save(); };
 // ---------- Meu clube & SAF ----------
 PAGES.meuclube = () => {
   const G = S.G, me = G.me;
   let h = G.clubs.some((c) => c.own?.user > 0 && controls(G, c)) ? `<button class="btn pri big blk" style="margin-bottom:10px" data-a="go" data-v="presidente">👔 Abrir Painel do Presidente</button>` : '';
+  const kitC = G.clubs.filter((c) => c && c.own?.user > 0 && controls(G, c)); if (kitC.length) h += `<div class="card"><h3>🎽 Uniforme</h3><div class="xs mut" style="margin-bottom:6px">Como dono, você escolhe o modelo e as cores da camisa (aparece na partida 3D).</div><div class="row" style="gap:6px;flex-wrap:wrap">${kitC.map((c) => `<button class="btn sm" data-a="kited" data-v="${c.id}">${crest(c, 20)} ${esc(c.name)}</button>`).join('')}</div></div>`;
   const owned = G.clubs.filter((c) => c.own.user > 0);
   if (me.own != null) {
     const c = G.clubs[me.own];

@@ -456,11 +456,26 @@ function scorersView() {
   return h;
 }
 
+// 6.3: convocação estilo TV
+function tvCallup(m) {
+  const G = S.G; const T = G.nat?.teams?.[m.tv.code]; if (!T) return;
+  const L = { GOL: 'G', LD: 'D', ZAG: 'D', LE: 'D', VOL: 'M', MC: 'M', MEI: 'M', PE: 'A', PD: 'A', ATA: 'A' };
+  const ps = m.tv.list.map((id) => G.players[id]).filter(Boolean);
+  const grp = [['G', 'GOLEIROS'], ['D', 'DEFENSORES'], ['M', 'MEIO-CAMPISTAS'], ['A', 'ATACANTES']].map(([k, t]) => [t, ps.filter((p) => L[p.pos] === k)]);
+  let n = 0;
+  const el = document.createElement('div'); el.className = 'tvc'; el.style.cssText = `--c1:${T.c1};--c2:${T.c2}`;
+  el.innerHTML = `<div class="tvc-box"><div class="tvc-top"><span class="tvc-live">● AO VIVO</span><span>${T.flag} SELEÇÃO ${esc(T.name).toUpperCase()}</span></div><h2>CONVOCAÇÃO ${m.tv.tour ? 'PARA O TORNEIO' : 'OFICIAL'}</h2>
+  <div class="tvc-cols">${grp.map(([t, L2]) => `<div><small>${t}</small>${L2.map((p) => `<div class="tvc-p" style="--d:${0.25 + (n++) * 0.09}s"><b>${esc(p.n)}</b><i>${esc(G.clubs[p.club]?.short || G.clubs[p.club]?.name || (p.virt ? 'Seleção' : ''))}</i></div>`).join('')}</div>`).join('')}</div>
+  <div class="tvc-bar"><b>${G.me.name}</b> anuncia ${ps.length} nomes · ajuste na aba Seleção</div><button class="btn pri blk" data-a="tvcx">Fechar</button></div>`;
+  document.body.appendChild(el); try { window.PSFX?.('horn'); } catch {}
+}
+H.tvcx = () => document.querySelector('.tvc')?.remove();
 // ---------- caixa de entrada ----------
 H.msg = (v) => {
   const G = S.G; const m = G.inbox.find((x) => x.id === +v); if (!m) return;
   m.read = true;
   if (m.press && m.kind === 'dec') { import('./press.js').then((P) => P.openPress(m, () => render())); render(); return; }
+  if (m.tv && !m.tvSeen) { m.tvSeen = true; tvCallup(m); render(); return; }
   let act = '';
   if (!m.done && !m.expired) {
     if (m.kind === 'job') act = `<div class="row" style="margin-top:14px"><button class="btn red grow" data-a="msgact" data-v="${m.id}:no">Recusar</button><button class="btn pri grow" data-a="msgact" data-v="${m.id}:yes">Aceitar</button></div>`;
@@ -488,7 +503,11 @@ H.msgact = (v) => {
   else if (m.kind === 'press') { answerPress(G, m, +a); toast('Resposta dada à imprensa'); }
   closeSheet(); render(); save();
 };
-PAGES.inbox = () => { const G = S.G; return `<div class="card flat" style="padding:2px 12px"><div class="list">${G.inbox.map((m) => `<div class="inb tap ${m.read ? '' : 'unread'}" data-a="msg" data-v="${m.id}"><div class="row"><div class="grow"><div class="ti ell">${esc(m.title)}</div><div class="xs mut">${esc(m.from)} · ${wk(m.w)} ${m.y}${m.kind && !m.done && !m.expired ? ' · <span class="ok">aguardando resposta</span>' : ''}</div></div>›</div></div>`).join('') || '<div class="empty">Nada por aqui.</div>'}</div></div>`; };
+// 6.3: limpar a caixa de entrada de uma vez (só ficam as mensagens que ainda pedem resposta)
+const inbKeep = (m) => m.kind && !m.done && !m.expired;
+H.inbclear = () => { const G = S.G; const n0 = G.inbox.length; G.inbox = G.inbox.filter(inbKeep); const k = G.inbox.length; save(); render(); toast(n0 - k ? `${n0 - k} mensage${n0 - k > 1 ? 'ns apagadas' : 'm apagada'}${k ? ` · ${k} esperando resposta ficaram` : ''}` : 'Nada para apagar.', 2600, 'ok'); };
+H.inbread = () => { for (const m of S.G.inbox) m.read = true; save(); render(); };
+PAGES.inbox = () => { const G = S.G; return `${G.inbox.length ? `<div class="row" style="gap:6px;margin:0 0 8px"><button class="btn sm grow" data-a="inbread">✓ Marcar tudo como lido</button><button class="btn sm grow" data-a="inbclear">🗑️ Limpar caixa de entrada</button></div>` : ''}<div class="card flat" style="padding:2px 12px"><div class="list">${G.inbox.map((m) => `<div class="inb tap ${m.read ? '' : 'unread'}" data-a="msg" data-v="${m.id}"><div class="row"><div class="grow"><div class="ti ell">${esc(m.title)}</div><div class="xs mut">${esc(m.from)} · ${wk(m.w)} ${m.y}${m.kind && !m.done && !m.expired ? ' · <span class="ok">aguardando resposta</span>' : ''}</div></div>›</div></div>`).join('') || '<div class="empty">Nada por aqui.</div>'}</div></div>`; };
 PAGES_T.inbox = 'Caixa de entrada';
 PAGES.noticias = () => `<div class="card flat" style="padding:2px 12px"><div class="list">${S.G.news.map((n) => `<div class="li sm"><span class="xs dim" style="width:56px">${wk(n.w)}<br>${n.y}</span><span class="grow">${esc(n.txt)}</span></div>`).join('')}</div></div>`;
 PAGES_T.noticias = 'Notícias';

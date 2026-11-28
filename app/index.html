@@ -10,9 +10,30 @@
 <link rel="stylesheet" href="css/fc.css">
 </head>
 <body>
+<div id="lgintro" aria-hidden="true"><style>
+#lgintro{position:fixed;inset:0;z-index:2147483647;background:#030305;overflow:hidden;display:grid;place-items:center;animation:lgOut .45s 3.05s forwards}
+#lgintro .sp{position:absolute;top:-30%;width:46vmax;height:150%;transform-origin:50% 0;background:linear-gradient(180deg,#fff3d6cc,#ffd9a033 55%,transparent 80%);clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);opacity:0;mix-blend-mode:screen}
+#lgintro .sp.l{left:-14vmax;transform:rotate(-38deg);animation:lgOnL 1.1s .25s cubic-bezier(.3,.8,.3,1) forwards}
+#lgintro .sp.r{right:-14vmax;transform:rotate(38deg);animation:lgOnR 1.1s .55s cubic-bezier(.3,.8,.3,1) forwards}
+#lgintro .pool{position:absolute;width:70vmin;height:70vmin;border-radius:50%;background:radial-gradient(circle,#ffcf8a30,transparent 62%);opacity:0;animation:lgPool .8s 1.1s forwards}
+#lgintro .mk{position:relative;display:flex;flex-direction:column;align-items:center;gap:2.2vmin}
+#lgintro svg{width:22vmin;height:22vmin;filter:drop-shadow(0 0 2.4vmin #ff8a3d66)}
+#lgintro svg path{stroke-dasharray:120;stroke-dashoffset:120;animation:lgDraw .7s 1.15s ease-out forwards}
+#lgintro svg circle{transform-origin:66px 34px;transform:scale(0);animation:lgPop .35s 1.75s cubic-bezier(.2,1.8,.4,1) forwards}
+#lgintro b{font:900 6.2vmin/1 system-ui,sans-serif;letter-spacing:2.6vmin;color:#fff;opacity:0;animation:lgTx .7s 1.95s forwards;padding-left:2.6vmin}
+#lgintro b span{background:linear-gradient(90deg,#ffb347,#ff6a3d);-webkit-background-clip:text;background-clip:text;color:transparent}
+#lgintro .fl{position:absolute;inset:0;background:#fff;opacity:0;animation:lgFl .25s .3s,lgFl .25s .6s}
+@keyframes lgOnL{0%{opacity:0}15%{opacity:1}25%{opacity:.35}40%,100%{opacity:1;transform:rotate(-31deg)}}
+@keyframes lgOnR{0%{opacity:0}15%{opacity:1}25%{opacity:.35}40%,100%{opacity:1;transform:rotate(31deg)}}
+@keyframes lgPool{to{opacity:1}}@keyframes lgDraw{to{stroke-dashoffset:0}}@keyframes lgPop{to{transform:scale(1)}}
+@keyframes lgTx{from{opacity:0;letter-spacing:5vmin}to{opacity:1;letter-spacing:2.6vmin}}
+@keyframes lgFl{50%{opacity:.07}}@keyframes lgOut{to{opacity:0;visibility:hidden}}
+</style><i class="sp l"></i><i class="sp r"></i><i class="pool"></i><i class="fl"></i>
+<div class="mk"><svg viewBox="0 0 100 100"><defs><linearGradient id="lgg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#ff6a3d"/></linearGradient></defs><path d="M30 18v52h40" stroke="url(#lgg)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="66" cy="34" r="9" fill="url(#lgg)"/></svg><b>LUMBRA <span>GAMES</span></b></div>
+<script>setTimeout(function(){var e=document.getElementById('lgintro');if(e)e.remove();},3600);</script></div>
 <div id="app"></div>
 <script src="js/lumbra-analytics.js"></script>
-<script>try { LumbraAnalytics.init({ game: "PRANCHETA", version: (function () { try { return "6.2 b" + window.PranchetaNative.versionCode(); } catch (e) { return "6.2"; } })(), autoClicks: false, config: { apiKey: "AIzaSyAFevjfHH4l04WyU3H2rxmvhiENlacBUO4", databaseURL: "https://lumbra-control-default-rtdb.firebaseio.com" } }); } catch (e) {}</script>
+<script>try { LumbraAnalytics.init({ game: "PRANCHETA", version: (function () { try { return "6.3 b" + window.PranchetaNative.versionCode(); } catch (e) { return "6.3"; } })(), autoClicks: false, config: { apiKey: "AIzaSyAFevjfHH4l04WyU3H2rxmvhiENlacBUO4", databaseURL: "https://lumbra-control-default-rtdb.firebaseio.com" } }); } catch (e) {}</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

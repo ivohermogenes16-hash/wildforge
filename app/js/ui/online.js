@@ -25,35 +25,38 @@ const stat = (k, n = 1) => { O.st[k] = (O.st[k] || 0) + n; osave(); };
 
 // ---------- divisões e temporada mensal ----------
 export const DIVS = [
-  { id: 'bronze', t: 'Bronze', min: 0, c: '#c07a3a', pf: 30 }, { id: 'prata', t: 'Prata', min: 150, c: '#c9d2dc', pf: 80 }, { id: 'ouro', t: 'Ouro', min: 450, c: '#f4c542', pf: 160 },
-  { id: 'diam', t: 'Diamante', min: 1000, c: '#4cc9f0', pf: 300 }, { id: 'lenda', t: 'Lenda', min: 2000, c: '#b36bff', pf: 500 },
+  { id: 'bronze', t: 'Bronze', min: 0, c: '#c07a3a', pf: 20 }, { id: 'prata', t: 'Prata', min: 150, c: '#c9d2dc', pf: 50 }, { id: 'ouro', t: 'Ouro', min: 450, c: '#f4c542', pf: 100 },
+  { id: 'diam', t: 'Diamante', min: 1000, c: '#4cc9f0', pf: 180 }, { id: 'lenda', t: 'Lenda', min: 2000, c: '#b36bff', pf: 300 },
 ];
 const seaKey = (t = new Date()) => `m${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}`;
 const seaEnd = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1); };
 const seaName = (k) => { const m = +k.slice(5), y = k.slice(1, 5); return `${['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][m - 1]} ${y}`; };
-export const divOf = (sp) => { let d = DIVS[0]; for (const x of DIVS) if ((sp || 0) >= x.min) d = x; return d; };
+// 6.3: subdivisões Bronze 3-2-1 … Diamante 3-2-1, Lenda; prêmio do mês cresce a cada subnível
+export const TIERS = (() => { const L = []; DIVS.forEach((d, mi) => { const nx = DIVS[mi + 1]; if (!nx) { L.push({ ...d, mi, sub: 0, maj: d.t }); return; } const step = (nx.min - d.min) / 3;
+  [3, 2, 1].forEach((sub, j) => L.push({ ...d, mi, sub, maj: d.t, t: `${d.t} ${sub}`, min: Math.round(d.min + step * j), pf: Math.round(d.pf * (1 + j * 0.25)) })); }); return L; })();
+export const divOf = (sp) => { let d = TIERS[0]; for (const x of TIERS) if ((sp || 0) >= x.min) d = x; return d; };
 const mySp = () => O.sea[seaKey()]?.sp || 0;
 export function divBadge(d, size = 34) {
-  const i = DIVS.indexOf(d);
-  return `<span class="dv dv-${d.id}" style="--dc:${d.c};--s:${size}px" title="Divisão ${d.t}"><svg viewBox="0 0 40 46"><defs><linearGradient id="dvg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${d.c}"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs><path d="M20 2 L37 9 V24 C37 35 29 42 20 45 C11 42 3 35 3 24 V9Z" fill="url(#dvg${i})" stroke="${d.c}" stroke-width="1.5"/><path d="M20 8 L31 12.5 V24 C31 31 26 36 20 38.5 C14 36 9 31 9 24 V12.5Z" fill="#0b1210cc"/>${Array.from({ length: i + 1 }, (_, k) => `<path d="M${20 + (k - i / 2) * 6.4} 19.5 l2.6 4.5 -2.6 4.5 -2.6 -4.5z" fill="${d.c}"/>`).join('')}</svg>${i >= 3 ? '<i class="dv-shine"></i>' : ''}</span>`;
+  const i = d.mi ?? DIVS.indexOf(d);
+  return `<span class="dv dv-${d.id}" style="--dc:${d.c};--s:${size}px" title="Divisão ${d.t}"><svg viewBox="0 0 40 46"><defs><linearGradient id="dvg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${d.c}"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient></defs><path d="M20 2 L37 9 V24 C37 35 29 42 20 45 C11 42 3 35 3 24 V9Z" fill="url(#dvg${i})" stroke="${d.c}" stroke-width="1.5"/><path d="M20 8 L31 12.5 V24 C31 31 26 36 20 38.5 C14 36 9 31 9 24 V12.5Z" fill="#0b1210cc"/>${Array.from({ length: i + 1 }, (_, k) => `<path d="M${20 + (k - i / 2) * 6.4} 19.5 l2.6 4.5 -2.6 4.5 -2.6 -4.5z" fill="${d.c}"/>`).join('')}</svg>${i >= 3 ? '<i class="dv-shine"></i>' : ''}${d.sub ? `<em class="dv-n">${d.sub}</em>` : ''}</span>`;
 }
 // pontos de temporada: desafio, liga, títulos da carreira e login diário
 let seaT = 0;
 function sp(n, why) {
   if (!n) return; const k = seaKey(); const r = (O.sea[k] ||= { sp: 0 }); const before = divOf(r.sp); r.sp += Math.round(n); osave();
   const after = divOf(r.sp);
-  if (after !== before) { setTimeout(() => divUp(after), 600); if (after.id === 'lenda') grant('tit_lenda', 'Chegou à divisão Lenda!'); feedPost(`subiu para a divisão ${after.t}`, 'div'); }
+  if (after !== before) { setTimeout(() => divUp(after, after.id === before.id), 600); if (after.id === 'lenda') grant('tit_lenda', 'Chegou à divisão Lenda!'); if (after.id !== before.id) feedPost(`subiu para a divisão ${after.maj}`, 'div'); }
   clearTimeout(seaT); seaT = setTimeout(syncSeason, 3000);
   const hd = document.querySelector('.on-div'); if (hd) { const d = divOf(r.sp); hd.innerHTML = `${divBadge(d, 40)}<div><small>DIVISÃO</small><b style="color:${d.c}">${d.t}</b><span>${r.sp} pts · ${seaName(k)}</span></div>`; }
 }
 window.PONT = { sp, stat };
-function divUp(d) {
-  const el = document.createElement('div'); el.className = 'dv-up'; el.innerHTML = `<div class="dv-up-box">${divBadge(d, 110)}<small>NOVA DIVISÃO</small><b style="color:${d.c}">${d.t}</b></div>`;
+function divUp(d, sub) {
+  const el = document.createElement('div'); el.className = 'dv-up'; el.innerHTML = `<div class="dv-up-box">${divBadge(d, 110)}<small>${sub ? 'SUBIU DE NÍVEL' : 'NOVA DIVISÃO'}</small><b style="color:${d.c}">${d.t}</b></div>`;
   document.body.appendChild(el); setTimeout(() => el.remove(), 3400); try { window.PSFX?.('horn'); } catch {}
 }
 async function syncSeason() {
   if (!O.nick || !me()) return; const k = seaKey(); const r = O.sea[k]; if (!r) return;
-  try { await api('PUT', `pr/sea/${k}/${me()}`, { n: O.nick, sp: r.sp, cos: cosStr(myLook()), vip: isVip(), t: { '.sv': 'timestamp' } }); } catch {}
+  try { await api('PUT', `pr/sea/${k}/${me()}`, { n: O.nick, sp: r.sp, cos: cosStr(myLook()), vip: isVip(), sp: mySp(), t: { '.sv': 'timestamp' } }); } catch {}
 }
 async function seasonRewards() {
   const now = seaKey();
@@ -61,7 +64,7 @@ async function seasonRewards() {
     if (k >= now || r.paid || !r.sp) continue;
     try {
       const j = await api('GET', `pr/sea/${k}`, undefined, q({ orderBy: 'sp', startAt: r.sp + 1, limitToFirst: 15 })); const pos = Object.keys(j || {}).length + 1; const d = divOf(r.sp);
-      r.paid = 1; r.pos = pos; O.selos.unshift({ k, div: d.id, pos }); O.selos = O.selos.slice(0, 24); osave();
+      r.paid = 1; r.pos = pos; O.selos.unshift({ k, div: d.id, t: d.t, pos }); O.selos = O.selos.slice(0, 24); osave();
       pfAdd(d.pf, `Temporada ${seaName(k)}: divisão ${d.t}`); if (pos <= 10) grant('ex_top10', `Top 10 na temporada ${seaName(k)}!`);
     } catch { break; }
   }
@@ -75,11 +78,17 @@ export function careerScore(G) {
 function myProfile() {
   const G = S.G; const c = G?.me.job ? G.clubs[G.me.job.cid] : null; const sc = Math.max(O.best || 0, careerScore(G));
   const top = (G?.me.titles || []).slice().sort((a, b) => (b.w || 0) - (a.w || 0)).slice(0, 4).map((t) => `${t.c} ${t.y}`).join('|').slice(0, 160);
-  return { n: nickOf() || 'Técnico', cl: (c?.name || O.cl || 'Sem clube').slice(0, 30), c1: (c?.c1 || O.c1 || '#1f6f4a').slice(0, 9), c2: (c?.c2 || O.c2 || '#ffffff').slice(0, 9), sc, rep: Math.round(G?.me.rep || O.rep || 0), ti: (G?.me.titles || []).length || O.ti || 0, se: G ? Math.max(0, G.year - 2026) : O.se || 0, fr: (myLook().fr || '').slice(0, 10), cos: cosStr(myLook()), vip: isVip(), tt: top || O.tt || '', lg: O.lgw || 0, chb: O.chb || 0, sp: mySp(), t: { '.sv': 'timestamp' }, v: '6.2' };
+  return { n: nickOf() || 'Técnico', cl: (c?.name || O.cl || 'Sem clube').slice(0, 30), c1: (c?.c1 || O.c1 || '#1f6f4a').slice(0, 9), c2: (c?.c2 || O.c2 || '#ffffff').slice(0, 9), sc, rep: Math.round(G?.me.rep || O.rep || 0), ti: (G?.me.titles || []).length || O.ti || 0, se: G ? Math.max(0, G.year - 2026) : O.se || 0, fr: (myLook().fr || '').slice(0, 10), cos: cosStr(myLook()), vip: isVip(), tt: top || O.tt || '', lg: O.lgw || 0, chb: O.chb || 0, sp: mySp(), t: { '.sv': 'timestamp' }, v: '6.3' };
 }
 let lastSync = 0;
+// 6.3: perfil do ranking sempre com os dados reais da carreira (atualiza ao salvar, ao abrir o Online e depois de cada jogo)
+export function noteCareer(G) { try { if (!G?.me) return; const c = G.me.job ? G.clubs[G.me.job.cid] : null; const sc = careerScore(G); let ch = false;
+  if (sc > (O.best || 0)) { O.best = sc; ch = true; } if (c && O.cl !== c.name) { O.cl = c.name; O.c1 = c.c1; O.c2 = c.c2; ch = true; }
+  O.rep = Math.round(G.me.rep || 0); O.ti = (G.me.titles || []).length; O.se = Math.max(0, G.year - 2026); osave(); if (ch) { lastSync = 0; syncProfile(true); } } catch {} }
+{ const prev = S.onSave; S.onSave = (G) => { try { prev?.(G); } catch {} noteCareer(G); }; }
+let syncing = 0;
 export async function syncProfile(force) {
-  if (!O.nick || !me()) return false; if (!force && Date.now() - lastSync < 5 * 60e3) return true; lastSync = Date.now();
+  if (!O.nick || !me()) return false; if (!force && Date.now() - lastSync < 5 * 60e3) return true; if (Date.now() - syncing < 3000) return true; syncing = Date.now(); lastSync = Date.now(); if (S.G) noteCareer(S.G);
   const p = myProfile(); if (p.sc > (O.best || 0)) O.best = p.sc; Object.assign(O, { cl: p.cl, c1: p.c1, c2: p.c2, rep: p.rep, ti: p.ti, se: p.se, tt: p.tt }); osave();
   try { await api('PUT', `pr/prof/${me()}`, p); return true; }
   catch (e) { // regras antigas: manda só os campos de antes
@@ -93,7 +102,7 @@ setInterval(() => { if (S.G && O.nick) syncProfile(); }, 10 * 60e3);
 // ---------- mural (feed) ----------
 async function feedPost(txt, k = 'x') { if (!O.nick || !me()) return; try { await api('POST', 'pr/feed', { n: O.nick, cos: cosStr(myLook()), k: String(k).slice(0, 6), x: String(txt).slice(0, 120), t: { '.sv': 'timestamp' } }); } catch {} }
 window.PFEED = feedPost;
-const FEED_IC = { div: '🛡️', tit: '🏆', ch: '🎯', lg: '🤝', it: '✨', x: '⚽' };
+const FEED_IC = { conv: '📣', div: '🛡️', tit: '🏆', ch: '🎯', lg: '🤝', it: '✨', x: '⚽' };
 
 // ---------- tela do Online ----------
 let TAB = 'inicio'; let RT = 'geral';
@@ -142,21 +151,30 @@ const offline = (e) => `<div class="hint">Não consegui conectar ao online agora
 // ---------- Início ----------
 const cd = (t) => { const s = Math.max(0, Math.round((t - Date.now()) / 1000)); const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}min` : `${m} min`; };
 function homeHtml() {
-  const W = weekly(); const r = O.ch[W.n] || {}; const left = Math.max(0, tries() - used()); const d = divOf(mySp()); const nx = DIVS[DIVS.indexOf(d) + 1];
+  const W = weekly(); const r = O.ch[W.n] || {}; const left = Math.max(0, tries() - used()); const d = divOf(mySp()); const nx = TIERS[TIERS.indexOf(d) + 1];
   const ev = window.PEV?.active?.();
   return `${ev ? window.PEV.card() : ''}
   <div class="oh-grid">
     <div class="oh-card oh-ch" style="--c1:${esc(W.club.c1)};--c2:${esc(W.club.c2)}" data-a="ontab" data-v="desafio"><div class="oh-k">🎯 DESAFIO DA SEMANA <span class="oh-cd">termina em ${cd(weekEnd(W.n).getTime())}</span></div><div class="row" style="gap:10px;align-items:center">${crest(W.club, 52)}<div class="grow"><b>${esc(W.club.name)}</b><div class="xs">${esc(W.th.t)} · 5 jogos</div><div class="xs">Seu recorde: <b>${r.best || 0}</b> · ${left} tentativa${left === 1 ? '' : 's'}</div></div></div><div class="oh-prize">Prêmio: até ${pfTag(PRIZE[0])} + moldura exclusiva</div><span class="btn pri blk">${r.best ? 'Melhorar recorde' : 'Jogar agora'}</span></div>
     <div class="oh-card oh-sea"><div class="oh-k">🛡️ TEMPORADA ${seaName(seaKey()).toUpperCase()} <span class="oh-cd">acaba em ${cd(seaEnd().getTime())}</span></div><div class="row" style="gap:12px;align-items:center">${divBadge(d, 64)}<div class="grow"><b style="color:${d.c};font-size:20px">${d.t}</b><div class="xs mut">${mySp()} pontos${nx ? ` · faltam ${nx.min - mySp()} para ${nx.t}` : ' · divisão máxima!'}</div><div class="oh-bar"><i style="width:${nx ? Math.round(((mySp() - d.min) / (nx.min - d.min)) * 100) : 100}%;background:${d.c}"></i></div></div></div>
       <div class="xs mut" style="margin-top:6px">Ganhe pontos jogando o Desafio, vencendo na liga, conquistando títulos e entrando todo dia. No fim do mês tem prêmio por divisão.</div></div>
+    <div class="oh-card oh-ref"><div class="oh-k">📣 CHAME UM AMIGO</div><div class="xs">Seu código: <b class="ref-code">${refCode() || '—'}</b></div><div class="xs mut">Seu amigo ganha ${REF_FRIEND} Pranfixas ao usar o código, e você ganha ${REF_ME} por amigo (até ${REF_MAX}). Convidados: <b>${(O.refPaid || []).length}</b></div><div class="row" style="gap:6px;margin-top:6px"><button class="btn sm pri grow" data-a="refshare">Convidar no WhatsApp</button><button class="btn sm grow" data-a="refuse">Tenho um código</button></div></div>
     <div class="oh-card"><div class="oh-k">🤝 MINHAS LIGAS</div><div id="ohlg">${O.lgs?.length ? '<div class="pf-spin"></div>' : '<div class="xs mut">Crie uma liga e chame os amigos com um código.</div><button class="btn sm pri" data-a="ontab" data-v="liga" style="margin-top:6px">Criar liga</button>'}</div></div>
     <div class="oh-card"><div class="oh-k">🏅 CONQUISTAS</div>${achMini()}</div>
   </div>
   <h3 class="oh-h">📰 Acontecendo agora</h3><div id="ohfeed" class="oh-feed"><div class="pf-spin"></div></div>`;
 }
+// 6.3: Chame um amigo — o amigo usa o código e posta no mural; quem convidou recebe ao abrir o Online
+const REF_FRIEND = 30, REF_ME = 40, REF_MAX = 10;
+const refCode = () => { const u = me(); return u ? u.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase() : ''; };
+H.refshare = () => { const c = refCode(); if (!c) { centerNote('Entre no Online primeiro para ter seu código.'); return; } const t = `Bora jogar Prancheta comigo ⚽\nUse meu código ${c} em Online → Chame um amigo e ganhe ${REF_FRIEND} Pranfixas!\nhttps://lumbragames.github.io/Prancheta/`; const u = 'https://wa.me/?text=' + encodeURIComponent(t); try { window.PranchetaNative?.openUrl ? window.PranchetaNative.openUrl(u) : window.open(u, '_blank'); } catch {} };
+H.refuse = () => { if (O.refUsed) { centerNote('Você já usou um código de convite.'); return; } openSheet(`<h2>Código de convite</h2><p class="sm mut">Digite o código do amigo que te chamou. Só vale uma vez.</p><input id="refin" maxlength="6" style="text-transform:uppercase;font-size:22px;letter-spacing:4px;text-align:center"><button class="btn pri blk" style="margin-top:10px" data-a="refok">Usar código</button>`); };
+H.refok = async () => { const c = (document.getElementById('refin')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 6) { centerNote('O código tem 6 letras/números.'); return; } if (c === refCode()) { centerNote('Esse é o seu próprio código 😅'); return; } if (O.refUsed || !O.nick) { centerNote(O.nick ? 'Você já usou um código.' : 'Crie seu apelido no Online primeiro.'); return; }
+  try { await api('POST', 'pr/feed', { n: O.nick, cos: cosStr(myLook()), k: 'conv', x: `entrou no Prancheta pelo convite #${c}`, t: { '.sv': 'timestamp' } }); O.refUsed = c; osave(); closeSheet(); pfAdd(REF_FRIEND, 'Convite de amigo'); } catch (e) { centerNote('Sem conexão agora. Tente de novo.'); } };
+async function refCheck(L) { const c = refCode(); if (!c) return; O.refPaid ||= []; for (const [id, f] of L) { if (O.refPaid.length >= REF_MAX) break; if (f.k === 'conv' && String(f.x || '').endsWith('#' + c) && !O.refPaid.includes(id)) { O.refPaid.push(id); osave(); pfAdd(REF_ME, `Amigo ${String(f.n || '').slice(0, 14)} entrou pelo seu convite`); } } }
 async function loadHome() {
   syncProfile();
-  try { const j = await api('GET', 'pr/feed', undefined, q({ orderBy: 't', limitToLast: 30 })); const L = Object.values(j || {}).sort((a, b) => b.t - a.t);
+  try { const j = await api('GET', 'pr/feed', undefined, q({ orderBy: 't', limitToLast: 60 })); try { refCheck(Object.entries(j || {})); } catch {} const L = Object.values(j || {}).sort((a, b) => b.t - a.t).slice(0, 30);
     const el = document.getElementById('ohfeed'); if (el) el.innerHTML = L.map((f, i) => `<div class="oh-f" style="--d:${Math.min(i, 12) * 0.04}s">${av(f, 30, i > 8)}<span class="grow"><b>${esc(f.n)}</b> ${esc(f.x)}</span><small>${ago(f.t)}</small><i>${FEED_IC[f.k] || '⚽'}</i></div>`).join('') || '<div class="xs mut">Ainda nada por aqui. Jogue o Desafio ou suba de divisão para aparecer!</div>';
   } catch (e) { const el = document.getElementById('ohfeed'); if (el) el.innerHTML = '<div class="xs mut">Sem conexão com o mural agora.</div>'; }
   const lg = document.getElementById('ohlg'); if (lg && O.lgs?.length) { try { const rows = await Promise.all(O.lgs.slice(0, 3).map((c) => api('GET', `pr/lg/${c}/meta`).then((m) => [c, m]).catch(() => [c, null]))); lg.innerHTML = rows.filter(([, m]) => m).map(([c, m]) => `<button class="oh-lg" data-a="lgopen" data-v="${c}"><b class="grow ell">${esc(m.name)}</b><small>${m.st === 'lobby' ? 'Esperando jogadores' : m.st === 'end' ? 'Encerrada' : 'Em andamento'}</small><span>›</span></button>`).join('') || '<div class="xs mut">Nenhuma liga ativa.</div>'; } catch {} }
@@ -167,12 +185,12 @@ const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 3600 ? `${Mat
 let RANK = [];
 function rankShell() { return `<div class="seg sm on-rt">${[['geral', 'Geral (carreira)'], ['sea', 'Temporada'], ['ch', 'Desafio da semana']].map(([k, t]) => `<button class="${RT === k ? 'on' : ''}" data-a="onrt" data-v="${k}">${t}</button>`).join('')}</div><div id="onrk"><div class="pf-spin"></div></div>`; }
 H.onrt = (v) => { RT = v; setBody(rankShell()); loadRank(); };
-const rowHtml = (r, i, score, sub) => { const c = r.cos ? cosParse(r.cos) : {}; return `<button class="on-row ${r.u === me() ? 'me' : ''} ${i < 3 ? 'top' + (i + 1) : ''} ${bannerCls(c.ban)}" style="--d:${Math.min(i, 20) * 0.03}s;${bannerStyle(c.ban)}" data-a="onprof" data-v="${i}">${bannerFx(c.ban)}<span class="on-p">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>${av(r, 36, i > 12)}<span class="grow ell"><b>${esc(r.n)}</b> ${titleTag(c.tit)}<small>${sub}</small></span><span class="on-sc">${score}</span></button>`; };
+const rowHtml = (r, i, score, sub) => { const c = r.cos ? cosParse(r.cos) : {}; return `<button class="on-row ${r.u === me() ? 'me' : ''} ${i < 3 ? 'top' + (i + 1) : ''} ${bannerCls(c.ban)}" style="--d:${Math.min(i, 20) * 0.03}s;${bannerStyle(c.ban)}" data-a="onprof" data-v="${i}">${bannerFx(c.ban)}<span class="on-p">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>${av(r, 36, i > 12)}<span class="grow ell"><b>${esc(r.n)}</b> ${titleTag(c.tit)}${r.vip ? '<span class="on-vip">SÓCIO</span>' : ''}<small>${sub}</small></span>${r.sp != null || r.dv ? `<span class="on-rdv">${divBadge(divOf(r.sp || 0), 22)}</span>` : ''}<span class="on-sc">${score}</span></button>`; };
 const podium = (R, sc) => R.length < 3 ? '' : `<div class="on-pod">${[1, 0, 2].map((i) => { const r = R[i]; const c = r.cos ? cosParse(r.cos) : {}; return `<button class="pod p${i + 1} ${r.u === me() ? 'me' : ''}" data-a="onprof" data-v="${i}"><span class="pod-av">${av(r, i ? 54 : 70)}</span><b class="ell">${esc(r.n)}</b>${titleTag(c.tit)}<em>${sc(r)}</em><i class="pod-base">${i + 1}º</i></button>`; }).join('')}</div>`;
 async function loadRank() {
   const el = () => document.getElementById('onrk');
   try {
-    await syncProfile();
+    await syncProfile(true);
     if (RT === 'geral') {
       const j = await api('GET', 'pr/prof', undefined, q({ orderBy: 'sc', limitToLast: 100 }));
       RANK = Object.entries(j || {}).map(([u, p]) => ({ u, ...p })).sort((a, b) => b.sc - a.sc);
@@ -185,8 +203,8 @@ async function loadRank() {
     } else if (RT === 'sea') {
       const k = seaKey(); const j = await api('GET', `pr/sea/${k}`, undefined, q({ orderBy: 'sp', limitToLast: 100 }));
       RANK = Object.entries(j || {}).map(([u, p]) => ({ u, ...p })).sort((a, b) => b.sp - a.sp); if (RT !== 'sea' || !el()) return;
-      el().innerHTML = `<div class="sea-divs">${DIVS.map((d) => `<div class="${divOf(mySp()) === d ? 'on' : ''}">${divBadge(d, 34)}<small>${d.t}</small><i>${d.min}+</i></div>`).join('')}</div>
-      <div class="xs mut" style="margin:4px 0 8px">Temporada de ${seaName(k)} · acaba em ${cd(seaEnd().getTime())}. Prêmio no fim do mês para cada divisão, e moldura exclusiva para o top 10.</div>${podium(RANK, (r) => r.sp)}<div class="on-rank">${RANK.map((r, i) => { const d = divOf(r.sp); return rowHtml(r, i, `${r.sp}`, `${divBadge(d, 14)} ${d.t}`); }).join('') || '<div class="hint">A temporada acabou de começar. Jogue para aparecer aqui!</div>'}</div>`;
+      el().innerHTML = `<div class="sea-divs">${DIVS.map((d) => `<div class="${divOf(mySp()).id === d.id ? 'on' : ''}">${divBadge(d, 34)}<small>${d.t}</small><i>${d.min}+</i></div>`).join('')}</div>
+      <div class="xs mut" style="margin:4px 0 8px">Temporada de ${seaName(k)} · acaba em ${cd(seaEnd().getTime())}. Cada divisão tem 3 níveis (3 → 2 → 1). Quanto mais alto, maior o prêmio no fim do mês; top 10 ganha moldura exclusiva.</div>${podium(RANK, (r) => r.sp)}<div class="on-rank">${RANK.map((r, i) => { const d = divOf(r.sp); return rowHtml(r, i, `${r.sp}`, `${divBadge(d, 14)} ${d.t}`); }).join('') || '<div class="hint">A temporada acabou de começar. Jogue para aparecer aqui!</div>'}</div>`;
     } else {
       const n = weekNo(); const j = await api('GET', `pr/ch/w${n}`, undefined, q({ orderBy: 'sc', limitToLast: 100 }));
       RANK = Object.entries(j || {}).map(([u, r]) => ({ u, ...r })).sort((a, b) => b.sc - a.sc); if (RT !== 'ch' || !el()) return;
@@ -198,21 +216,21 @@ H.onprof = async (i) => { const r = RANK[+i]; if (!r) return; let p = r; if (RT 
 
 // ---------- conquistas online ----------
 const ACH = [
-  { id: 'ch1', t: 'Primeiro desafio', d: 'Jogue o Desafio da Semana', k: 'chPlayed', n: 1, pf: 30 },
-  { id: 'ch10', t: 'Viciado em desafio', d: 'Jogue 10 tentativas no Desafio', k: 'chPlayed', n: 10, pf: 100 },
-  { id: 'chw25', t: 'Colecionador de vitórias', d: 'Vença 25 jogos no Desafio', k: 'chWins', n: 25, pf: 150, item: 'em_medalha' },
-  { id: 'chtop', t: 'Pódio', d: 'Termine uma semana no top 3 do Desafio', k: 'chTop3', n: 1, pf: 150 },
-  { id: 'lg1', t: 'Entre amigos', d: 'Entre numa liga com amigos', k: 'lgJoined', n: 1, pf: 30 },
-  { id: 'lgw10', t: 'Dono da rodada', d: 'Vença 10 jogos em ligas', k: 'lgWins', n: 10, pf: 100 },
-  { id: 'lgc', t: 'Campeão entre amigos', d: 'Seja campeão de uma liga', k: 'lgw', n: 1, pf: 200 },
-  { id: 'dv3', t: 'Elite', d: 'Chegue à divisão Ouro', k: 'divMax', n: 2, pf: 150 },
-  { id: 'dv5', t: 'Lendário', d: 'Chegue à divisão Lenda', k: 'divMax', n: 4, pf: 500 },
-  { id: 'col10', t: 'Colecionador', d: 'Tenha 10 itens na coleção', k: 'items', n: 10, pf: 80 },
-  { id: 'col30', t: 'Museu do técnico', d: 'Tenha 30 itens na coleção', k: 'items', n: 30, pf: 250 },
-  { id: 'str7', t: 'Fiel', d: 'Pegue o bônus diário 7 dias seguidos', k: 'streak', n: 7, pf: 70 },
-  { id: 'shr', t: 'Garoto-propaganda', d: 'Compartilhe seu card', k: 'shares', n: 1, pf: 40 },
+  { id: 'ch1', t: 'Primeiro desafio', d: 'Jogue o Desafio da Semana', k: 'chPlayed', n: 1, pf: 20 },
+  { id: 'ch10', t: 'Viciado em desafio', d: 'Jogue 10 tentativas no Desafio', k: 'chPlayed', n: 10, pf: 60 },
+  { id: 'chw25', t: 'Colecionador de vitórias', d: 'Vença 25 jogos no Desafio', k: 'chWins', n: 25, pf: 90, item: 'em_medalha' },
+  { id: 'chtop', t: 'Pódio', d: 'Termine uma semana no top 3 do Desafio', k: 'chTop3', n: 1, pf: 90 },
+  { id: 'lg1', t: 'Entre amigos', d: 'Entre numa liga com amigos', k: 'lgJoined', n: 1, pf: 20 },
+  { id: 'lgw10', t: 'Dono da rodada', d: 'Vença 10 jogos em ligas', k: 'lgWins', n: 10, pf: 60 },
+  { id: 'lgc', t: 'Campeão entre amigos', d: 'Seja campeão de uma liga', k: 'lgw', n: 1, pf: 120 },
+  { id: 'dv3', t: 'Elite', d: 'Chegue à divisão Ouro', k: 'divMax', n: 2, pf: 90 },
+  { id: 'dv5', t: 'Lendário', d: 'Chegue à divisão Lenda', k: 'divMax', n: 4, pf: 300 },
+  { id: 'col10', t: 'Colecionador', d: 'Tenha 10 itens na coleção', k: 'items', n: 10, pf: 50 },
+  { id: 'col30', t: 'Museu do técnico', d: 'Tenha 30 itens na coleção', k: 'items', n: 30, pf: 150 },
+  { id: 'str7', t: 'Fiel', d: 'Pegue o bônus diário 7 dias seguidos', k: 'streak', n: 7, pf: 40 },
+  { id: 'shr', t: 'Garoto-propaganda', d: 'Compartilhe seu card', k: 'shares', n: 1, pf: 25 },
 ];
-const achVal = (a) => a.k === 'divMax' ? Math.max(O.st.divMax || 0, DIVS.indexOf(divOf(mySp()))) : a.k === 'items' ? CAT.filter((x) => has(x.id)).length : a.k === 'streak' ? (WAL.streak || 0) : a.k === 'lgw' ? (O.lgw || 0) : O.st[a.k] || 0;
+const achVal = (a) => a.k === 'divMax' ? Math.max(O.st.divMax || 0, divOf(mySp()).mi) : a.k === 'items' ? CAT.filter((x) => has(x.id)).length : a.k === 'streak' ? (WAL.streak || 0) : a.k === 'lgw' ? (O.lgw || 0) : O.st[a.k] || 0;
 const achDone = (a) => achVal(a) >= a.n;
 function achMini() { const ready = ACH.filter((a) => achDone(a) && !O.ach.includes(a.id)); const got = O.ach.length; return `<div class="row" style="gap:10px;align-items:center"><b style="font-size:26px">${got}<small class="mut" style="font-size:13px">/${ACH.length}</small></b><div class="grow xs mut">${ready.length ? `<b class="gold">${ready.length} prêmio${ready.length > 1 ? 's' : ''} para pegar!</b>` : 'Complete conquistas e ganhe Pranfixas e itens.'}</div><button class="btn sm ${ready.length ? 'pri' : ''}" data-a="ontab" data-v="perfil">Ver</button></div>`; }
 H.onach = (id) => { const a = ACH.find((x) => x.id === id); if (!a || !achDone(a) || O.ach.includes(id)) return; O.ach.push(id); osave(); pfAdd(a.pf, `Conquista: ${a.t}`); if (a.item) setTimeout(() => grant(a.item, `Conquista: ${a.t}`), 2300); if (TAB === 'perfil') setBody(profHtml(myProfile(), true)); };
@@ -225,7 +243,7 @@ function profHtml(p, mine) {
   <div class="on-prof-hd ${bannerCls(c.ban)}" style="--c1:${esc(p.c1 || '#1f6f4a')};${bannerStyle(c.ban)}">${bannerFx(c.ban)}${cav({ ...c, n: p.n, vip: p.vip }, 84)}<div class="grow"><h2>${esc(p.n)}</h2><div>${titleTag(c.tit)}</div><div class="xs" style="margin-top:4px">${p.vip ? '<b class="gold">SÓCIO PRANCHETA</b> · ' : ''}Técnico do ${esc(p.cl || '—')}</div></div><div class="on-prof-dv">${divBadge(d, 54)}<small style="color:${d.c}">${d.t}</small></div></div>
   <div class="on-stats"><div><b>${p.sc || 0}</b><small>pontos</small></div><div><b>${p.ti || 0}</b><small>títulos</small></div><div><b>${p.rep || 0}</b><small>reputação</small></div><div><b>${p.se || 0}</b><small>temporadas</small></div><div><b>${p.chb || 0}</b><small>melhor desafio</small></div><div><b>${p.lg || 0}</b><small>ligas ganhas</small></div></div>
   ${mine ? `<div class="row" style="gap:8px;margin:10px 0;flex-wrap:wrap"><button class="btn pri grow" data-a="tloja" data-v="col">🎨 Mudar meu visual</button><button class="btn grow" data-a="onshare">Compartilhar card</button><button class="btn grow" data-a="oneditnick">Mudar apelido</button></div>` : ''}
-  <h3>🏆 Sala de troféus</h3><div class="troph">${tt.map((t) => `<div class="tr-it"><span class="tr-cup">🏆</span><small>${esc(t)}</small></div>`).join('')}${(mine ? O.selos : []).slice(0, 8).map((s) => { const dd = DIVS.find((x) => x.id === s.div) || DIVS[0]; return `<div class="tr-it">${divBadge(dd, 34)}<small>${dd.t} · ${esc(seaName(s.k))}${s.pos <= 10 ? ` · ${s.pos}º` : ''}</small></div>`; }).join('')}${(mine ? O.lgw : p.lg) ? `<div class="tr-it"><span class="tr-cup">🤝</span><small>${mine ? O.lgw : p.lg}× campeão de liga</small></div>` : ''}${!tt.length && !(mine && O.selos.length) ? '<div class="xs mut">Títulos da carreira, selos de temporada e ligas ganhas aparecem aqui.</div>' : ''}</div>
+  <h3>🏆 Sala de troféus</h3><div class="troph">${tt.map((t) => `<div class="tr-it"><span class="tr-cup">🏆</span><small>${esc(t)}</small></div>`).join('')}${(mine ? O.selos : []).slice(0, 8).map((s) => { const dd = DIVS.find((x) => x.id === s.div) || DIVS[0]; return `<div class="tr-it">${divBadge(dd, 34)}<small>${esc(s.t || dd.t)} · ${esc(seaName(s.k))}${s.pos <= 10 ? ` · ${s.pos}º` : ''}</small></div>`; }).join('')}${(mine ? O.lgw : p.lg) ? `<div class="tr-it"><span class="tr-cup">🤝</span><small>${mine ? O.lgw : p.lg}× campeão de liga</small></div>` : ''}${!tt.length && !(mine && O.selos.length) ? '<div class="xs mut">Títulos da carreira, selos de temporada e ligas ganhas aparecem aqui.</div>' : ''}</div>
   ${mine ? `<h3>🏅 Conquistas online <span class="xs mut">${O.ach.length}/${ACH.length}</span></h3><div class="ach-list">${ACH.map((a) => { const v = Math.min(achVal(a), a.n), dn = achDone(a), got = O.ach.includes(a.id); return `<div class="ach ${got ? 'got' : dn ? 'ready' : ''}"><div class="grow"><b>${esc(a.t)}</b><small>${esc(a.d)}</small><div class="oh-bar"><i style="width:${Math.round((v / a.n) * 100)}%"></i></div></div><div class="ach-r">${got ? '<span class="good">✓</span>' : dn ? `<button class="btn sm pri" data-a="onach" data-v="${a.id}">Pegar ${pfTag(a.pf)}</button>` : `<small>${v}/${a.n}</small>${pfTag(a.pf)}`}${a.item ? `<small class="xs" style="color:${'#b36bff'}">+ ${esc(item(a.item)?.n || '')}</small>` : ''}</div></div>`; }).join('')}</div>` : ''}</div>`;
 }
 
@@ -272,7 +290,7 @@ H.oncardwa = () => { const p = CARD?.p || myProfile(); const t = `Sou o técnico
 const WEEK0 = Date.UTC(2026, 0, 5, 3); // segunda-feira 00h de Brasília
 export const weekNo = (t = Date.now()) => Math.floor((t - WEEK0) / (7 * 864e5));
 export const weekEnd = (n) => new Date(WEEK0 + (n + 1) * 7 * 864e5);
-export const PRIZE = [220, 150, 90, 45, 15]; // 1º, 2º-3º, até 10º, até 50º, participou
+export const PRIZE = [130, 90, 55, 25, 8]; // 1º, 2º-3º, até 10º, até 50º, participou
 const THEMES = [
   { id: 'normal', t: 'Sequência dura', d: 'Cinco jogos contra times mais fortes. Monte a melhor estratégia.' },
   { id: 'craque', t: 'Sem o craque', d: 'Seu melhor jogador está lesionado a semana toda.', fx: (sq) => { const b = [...sq].sort((a, c) => c.ovr - a.ovr)[0]; return sq.filter((p) => p !== b); } },

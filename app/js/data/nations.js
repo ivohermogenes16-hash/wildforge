@@ -17,15 +17,51 @@ export const NATIONS = {
   BE: { name: 'Bélgica', flag: '🇧🇪', c1: '#c8102e', c2: '#111111', rep: 82, base: 75, conf: 'EU' },
   HR: { name: 'Croácia', flag: '🇭🇷', c1: '#ffffff', c2: '#d50000', rep: 82, base: 74, conf: 'EU' },
   NO: { name: 'Noruega', flag: '🇳🇴', c1: '#ba0c2f', c2: '#ffffff', rep: 76, base: 73, conf: 'EU' },
-  MX: { name: 'México', flag: '🇲🇽', c1: '#006847', c2: '#ffffff', rep: 74, base: 70, conf: 'OT' },
-  US: { name: 'Estados Unidos', flag: '🇺🇸', c1: '#ffffff', c2: '#1d3c78', rep: 74, base: 71, conf: 'OT' },
-  JP: { name: 'Japão', flag: '🇯🇵', c1: '#0b1d6b', c2: '#ffffff', rep: 76, base: 72, conf: 'OT' },
-  KR: { name: 'Coreia do Sul', flag: '🇰🇷', c1: '#c60c30', c2: '#ffffff', rep: 70, base: 70, conf: 'OT' },
-  MA: { name: 'Marrocos', flag: '🇲🇦', c1: '#c1272d', c2: '#006233', rep: 80, base: 73, conf: 'OT' },
-  SN: { name: 'Senegal', flag: '🇸🇳', c1: '#ffffff', c2: '#00853f', rep: 74, base: 72, conf: 'OT' },
-  AU: { name: 'Austrália', flag: '🇦🇺', c1: '#ffcd00', c2: '#00843d', rep: 64, base: 66, conf: 'OT' },
+  MX: { name: 'México', flag: '🇲🇽', c1: '#006847', c2: '#ffffff', rep: 74, base: 70, conf: 'NC' },
+  US: { name: 'Estados Unidos', flag: '🇺🇸', c1: '#ffffff', c2: '#1d3c78', rep: 74, base: 71, conf: 'NC' },
+  JP: { name: 'Japão', flag: '🇯🇵', c1: '#0b1d6b', c2: '#ffffff', rep: 76, base: 72, conf: 'AS' },
+  KR: { name: 'Coreia do Sul', flag: '🇰🇷', c1: '#c60c30', c2: '#ffffff', rep: 70, base: 70, conf: 'AS' },
+  MA: { name: 'Marrocos', flag: '🇲🇦', c1: '#c1272d', c2: '#006233', rep: 80, base: 73, conf: 'AF' },
+  SN: { name: 'Senegal', flag: '🇸🇳', c1: '#ffffff', c2: '#00853f', rep: 74, base: 72, conf: 'AF' },
+  AU: { name: 'Austrália', flag: '🇦🇺', c1: '#ffcd00', c2: '#00843d', rep: 64, base: 66, conf: 'AS' },
+  // 6.3: mais seleções (Copa com 32, Copa Africana, Copa da Ásia, Copa Ouro, Liga das Nações)
+  PE: { name: 'Peru', flag: '🇵🇪', c1: '#ffffff', c2: '#d91023', rep: 66, base: 67, conf: 'SA' },
+  VE: { name: 'Venezuela', flag: '🇻🇪', c1: '#7b1e2e', c2: '#ffffff', rep: 65, base: 66, conf: 'SA' },
+  BO: { name: 'Bolívia', flag: '🇧🇴', c1: '#007934', c2: '#ffffff', rep: 58, base: 62, conf: 'SA' },
+  CH: { name: 'Suíça', flag: '🇨🇭', c1: '#d52b1e', c2: '#ffffff', rep: 80, base: 74, conf: 'EU' },
+  DK: { name: 'Dinamarca', flag: '🇩🇰', c1: '#c60c30', c2: '#ffffff', rep: 79, base: 74, conf: 'EU' },
+  AT: { name: 'Áustria', flag: '🇦🇹', c1: '#ed2939', c2: '#ffffff', rep: 78, base: 73, conf: 'EU' },
+  TR: { name: 'Turquia', flag: '🇹🇷', c1: '#e30a17', c2: '#ffffff', rep: 78, base: 73, conf: 'EU' },
+  PL: { name: 'Polônia', flag: '🇵🇱', c1: '#ffffff', c2: '#dc143c', rep: 74, base: 72, conf: 'EU' },
+  RS: { name: 'Sérvia', flag: '🇷🇸', c1: '#c6363c', c2: '#ffffff', rep: 74, base: 72, conf: 'EU' },
+  SE: { name: 'Suécia', flag: '🇸🇪', c1: '#fecc02', c2: '#006aa7', rep: 74, base: 72, conf: 'EU' },
+  UA: { name: 'Ucrânia', flag: '🇺🇦', c1: '#ffd500', c2: '#005bbb', rep: 74, base: 72, conf: 'EU' },
+  CZ: { name: 'Tchéquia', flag: '🇨🇿', c1: '#d7141a', c2: '#ffffff', rep: 72, base: 71, conf: 'EU' },
+  SC: { name: 'Escócia', flag: '🏴󠁧󠁢󠁳󠁣󠁴󠁿', c1: '#1d2c5e', c2: '#ffffff', rep: 72, base: 71, conf: 'EU' },
+  WL: { name: 'País de Gales', flag: '🏴󠁧󠁢󠁷󠁬󠁳󠁿', c1: '#c8102e', c2: '#ffffff', rep: 70, base: 70, conf: 'EU' },
+  HU: { name: 'Hungria', flag: '🇭🇺', c1: '#cd2a3e', c2: '#ffffff', rep: 70, base: 70, conf: 'EU' },
+  NG: { name: 'Nigéria', flag: '🇳🇬', c1: '#008751', c2: '#ffffff', rep: 76, base: 72, conf: 'AF' },
+  CI: { name: 'Costa do Marfim', flag: '🇨🇮', c1: '#ff8200', c2: '#ffffff', rep: 76, base: 72, conf: 'AF' },
+  EG: { name: 'Egito', flag: '🇪🇬', c1: '#c8102e', c2: '#ffffff', rep: 74, base: 71, conf: 'AF' },
+  DZ: { name: 'Argélia', flag: '🇩🇿', c1: '#ffffff', c2: '#006633', rep: 74, base: 71, conf: 'AF' },
+  CM: { name: 'Camarões', flag: '🇨🇲', c1: '#007a5e', c2: '#ce1126', rep: 72, base: 71, conf: 'AF' },
+  GH: { name: 'Gana', flag: '🇬🇭', c1: '#ffffff', c2: '#111111', rep: 70, base: 70, conf: 'AF' },
+  TN: { name: 'Tunísia', flag: '🇹🇳', c1: '#e70013', c2: '#ffffff', rep: 70, base: 69, conf: 'AF' },
+  ZA: { name: 'África do Sul', flag: '🇿🇦', c1: '#ffb81c', c2: '#007749', rep: 66, base: 67, conf: 'AF' },
+  IR: { name: 'Irã', flag: '🇮🇷', c1: '#ffffff', c2: '#da0000', rep: 72, base: 70, conf: 'AS' },
+  SA: { name: 'Arábia Saudita', flag: '🇸🇦', c1: '#ffffff', c2: '#006c35', rep: 66, base: 68, conf: 'AS' },
+  UZ: { name: 'Uzbequistão', flag: '🇺🇿', c1: '#ffffff', c2: '#0099b5', rep: 66, base: 67, conf: 'AS' },
+  QA: { name: 'Catar', flag: '🇶🇦', c1: '#8a1538', c2: '#ffffff', rep: 64, base: 66, conf: 'AS' },
+  IQ: { name: 'Iraque', flag: '🇮🇶', c1: '#ffffff', c2: '#007a3d', rep: 62, base: 65, conf: 'AS' },
+  AE: { name: 'Emirados Árabes', flag: '🇦🇪', c1: '#ffffff', c2: '#00732f', rep: 62, base: 65, conf: 'AS' },
+  CA: { name: 'Canadá', flag: '🇨🇦', c1: '#d80621', c2: '#ffffff', rep: 72, base: 70, conf: 'NC' },
+  PA: { name: 'Panamá', flag: '🇵🇦', c1: '#da121a', c2: '#ffffff', rep: 66, base: 67, conf: 'NC' },
+  CR: { name: 'Costa Rica', flag: '🇨🇷', c1: '#ce1126', c2: '#002b7f', rep: 64, base: 66, conf: 'NC' },
+  JM: { name: 'Jamaica', flag: '🇯🇲', c1: '#fed100', c2: '#009b3a', rep: 62, base: 65, conf: 'NC' },
+  HN: { name: 'Honduras', flag: '🇭🇳', c1: '#ffffff', c2: '#00bce4', rep: 60, base: 64, conf: 'NC' },
+  HT: { name: 'Haiti', flag: '🇭🇹', c1: '#00209f', c2: '#d21034', rep: 56, base: 62, conf: 'NC' },
 };
-export const CONFS = { SA: { n: 'Eliminatórias Sul-Americanas', spots: 4 }, EU: { n: 'Eliminatórias Europeias', spots: 7 }, OT: { n: 'Eliminatórias Intercontinentais', spots: 5 } };
+export const CONFS = { SA: { n: 'Eliminatórias Sul-Americanas', spots: 5 }, EU: { n: 'Eliminatórias Europeias', spots: 13 }, AF: { n: 'Eliminatórias Africanas', spots: 5 }, AS: { n: 'Eliminatórias Asiáticas', spots: 5 }, NC: { n: 'Eliminatórias da Concacaf', spots: 4 } };
 
 // Nacionalidade real de jogadores estrangeiros dos elencos (o resto usa o país do clube)
 const NATLIST = {
@@ -70,6 +106,6 @@ export const NAMES_EXTRA = {
   JP: { first: 'Haruto Sota Yuto Ren Kaito Takumi Daiki Yuki Shota Kenta Ryo'.split(' '), last: 'Sato Suzuki Takahashi Tanaka Watanabe Ito Yamamoto Nakamura Kobayashi Kato Yoshida Yamada'.split(' ') },
   KR: { first: 'Min-jun Seo-jun Do-yun Ji-ho Ha-jun Jun-woo Hyun-woo Ji-hoon Sung-min Tae-hwan'.split(' '), last: 'Kim Lee Park Choi Jung Kang Cho Yoon Jang Lim'.split(' ') },
 };
-export const NAME_POOL_OF = { UY: 'AR', CO: 'ES', EC: 'ES', CL: 'AR', PY: 'AR', MX: 'ES', US: 'EN', AU: 'EN', BE: 'NL' };
+export const NAME_POOL_OF = { UY: 'AR', CO: 'ES', EC: 'ES', CL: 'AR', PY: 'AR', MX: 'ES', US: 'EN', AU: 'EN', BE: 'NL', PE: 'ES', VE: 'ES', BO: 'ES', CR: 'ES', PA: 'ES', HN: 'ES', CA: 'EN', JM: 'EN', SC: 'EN', WL: 'EN', CH: 'DE', AT: 'DE', DK: 'NO', SE: 'NO', PL: 'HR', RS: 'HR', CZ: 'HR', HU: 'HR', TR: 'MA', DZ: 'MA', TN: 'MA', EG: 'MA', IQ: 'SA', QA: 'SA', AE: 'SA', IR: 'SA', UZ: 'RU', NG: 'SN', CI: 'SN', CM: 'SN', GH: 'SN', HT: 'FR' };
 import { NAMES2 } from './leagues2.js';
 Object.assign(NAMES_EXTRA, NAMES2);

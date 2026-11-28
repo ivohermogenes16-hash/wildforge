@@ -1,3 +1,4 @@
+import { kitOf } from '../data/kits.js';
 // Partida em 3D: o motor (LiveMatch) decide tudo; a cena 3D (m3d/index.html, num iframe) encena cada lance.
 import { SET } from '../settings.js';
 import { formOf, atOf } from '../engine/match.js';
@@ -28,15 +29,20 @@ export class Match3D {
   get names() { return this._names; } set names(v) { this._names = v; this.post({ t: 'names', v }); }
   ts() { return this._speed >= 8 ? 3 : this._speed >= 4 ? 2 : 1; }
   kits() {
-    const hc = this.m.s[0].club, ac = this.m.s[1].club; let a1 = ac.c1, a2 = ac.c2;
-    if (cdist(hc.c1, ac.c1) < 110) { a1 = cdist(hc.c1, ac.c2) > 110 ? ac.c2 : (cdist(hc.c1, '#ffffff') > 150 ? '#ffffff' : '#111111'); a2 = ac.c1; }
-    return [{ f: hc.c1, s: hc.c2 === hc.c1 ? '#ffffff' : hc.c2, gk: '#f2c500', gks: '#151515' }, { f: a1, s: a2 === a1 ? '#000000' : a2, gk: '#25c4d8', gks: '#0b3a40' }];
+    const hc = this.m.s[0].club, ac = this.m.s[1].club; const H = kitOf(hc), A = kitOf(ac);
+    const home = { f: H.f, s: H.s, p: H.p, f2: H.f2, f3: H.f3, gk: '#f2c500', gks: '#151515' };
+    let away = { f: A.f, s: A.s, p: A.p, f2: A.f2, f3: A.f3, gk: '#25c4d8', gks: '#0b3a40' };
+    if (cdist(H.f, A.f) < 110) { const a1 = cdist(H.f, ac.c2) > 110 ? ac.c2 : (cdist(H.f, '#ffffff') > 150 ? '#ffffff' : '#111111'); away = { f: a1, s: ac.c1 === a1 ? '#000000' : ac.c1, p: 0, gk: '#25c4d8', gks: '#0b3a40' }; }
+    return [home, away];
   }
   team(s) {
     const sd = this.m.s[s], form = formOf(sd.tact), used = new Set();
     return sd.xi.map((id, i) => { const p = this.G.players[id]; const [pos, fx, fy] = form[i] || ['MC', 0.5, 0.5]; let n = NUM[pos] || 8; while (used.has(n)) n += n < 12 ? 11 : 1; used.add(n);
       const at = p ? atOf(p) : {}; return { id: id ?? i, name: short(p?.n || '—'), num: n, pos, fx, fy: pos === 'GOL' ? 0 : fy, rit: at['Ritmo'] ?? p?.ovr ?? 60, fin: at['Finalização'] ?? 60, ovr: p?.ovr ?? 60 }; });
   }
+  // 6.3: clima da torcida da casa — 'bad' (fase muito ruim), 'good' (embalado) ou ''
+  mood() { try { const c = this.m.s[0].club; const tb = this.G.comps?.[c.league]?.table?.[c.id]; const f = String(tb?.form || '').slice(-5); const d = (f.match(/D/g) || []).length;
+    if (f.length >= 3 && (d >= 4 || /DDD$/.test(f))) return 'bad'; if (/VVV$/.test(f)) return 'good'; return ''; } catch { return ''; } }
   tactOf(i) { const t = this.m.s[i].tact || {}; return { ment: t.ment ?? 1, press: t.press ?? 1, linha: t.linha ?? 1, larg: t.larg ?? 1, arrows: t.arrows || {} }; }
   setTact(side) { this.post({ t: 'tact', side, tact: this.tactOf(side) }); this.post({ t: 'lineup', side, team: this.team(side) }); }
   msg(d) {
@@ -44,7 +50,7 @@ export class Match3D {
       case 'loaded': {
         const hc = this.m.s[0].club; const f = this.m.f; const night = (f && f.s === 1) || Math.random() < 0.35;
         this.post({ t: 'setup', body: (() => { const o = {}; for (const sd of this.m.s) for (const id of [...sd.xi, ...(sd.bench || [])]) { const p = this.G.players[id]; if (!p) continue; let h = 2166136261; for (const ch of String(p.key || p.n || id)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0; const r = (k) => ((h >>> k) % 1000) / 1000; const fis = atOf(p)['Físico'] ?? p.ovr; const base = p.pos === 'GOL' ? 1.035 : p.pos === 'ZAG' ? 1.025 : p.pos === 'VOL' || p.pos === 'ATA' ? 1.0 : 0.985; o[id] = { h: Math.round((base + (r(3) - 0.5) * 0.07) * 1000) / 1000, w: Math.round(Math.max(0.94, Math.min(1.07, 0.97 + (fis - 65) / 30 * 0.06 + (r(11) - 0.5) * 0.03)) * 1000) / 1000, hc: r(17) < 0.08 ? 3 : Math.floor(r(23) * 3) }; } return o; })(), pace: (() => { const o = {}; for (const sd of this.m.s) for (const id of [...sd.xi, ...(sd.bench || [])]) { const p = this.G.players[id]; if (p) o[id] = atOf(p)['Ritmo'] ?? p.ovr; } return o; })(), home: { name: hc.name, c1: hc.c1, c2: hc.c2 }, clubs: this.m.s.map((sd) => ({ name: sd.club.name, key: sd.club.key || sd.club.name, crest: (() => { try { return crest(sd.club, 160); } catch { return ''; } })() })), stadium: hc.stadium || `Estádio ${hc.city || hc.name}`, kits: this.kits(), teams: [this.team(0), this.team(1)],
-          time: this.opt.time || (night ? 'noite' : Math.random() < 0.5 ? 'dia' : 'tarde'), rain: !!this.opt.rain, replays: this._replays, names: this._names, ts: this.ts(), tact: [this.tactOf(0), this.tactOf(1)], final: !!this.opt.final, gfx: (window.PCOS && window.PCOS.eq('gfx')) || '', uside: typeof this.us === 'number' ? this.us : -1 });
+          time: this.opt.time || (night ? 'noite' : Math.random() < 0.5 ? 'dia' : 'tarde'), rain: !!this.opt.rain, replays: this._replays, names: this._names, ts: this.ts(), tact: [this.tactOf(0), this.tactOf(1)], final: !!this.opt.final, mood: this.mood(), gfx: (window.PCOS && window.PCOS.eq('gfx')) || '', uside: typeof this.us === 'number' ? this.us : -1 });
         break; }
       case 'walk': clearTimeout(this.loadT); this.walkBtn(); break;
       case 'ready': this.ready = true; clearTimeout(this.loadT); this.sk?.remove(); this.sk = null; this.h.onReady?.(); break;

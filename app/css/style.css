@@ -1504,3 +1504,5 @@ textarea.need { border-color: #ff5a5f !important; box-shadow: 0 0 0 3px #ff5a5f3
 .rc-mi.rc-hot-on small { font-size: 9px !important; line-height: 1.25; opacity: 1 !important; margin-top: 1px; white-space: nowrap; }
 .rc-mi.rc-hot-on small .live-dot { width: 6px; height: 6px; }
 .live-badge { font-style: normal; display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 7px; border-radius: 6px; background: #ff3b3b; color: #fff; font: 900 9px system-ui; letter-spacing: 1px; vertical-align: 4px; text-shadow: none; } .live-badge .live-dot { width: 6px; height: 6px; background: #fff; }
+
+.F-ex_pioneiro .avx-ring { background: conic-gradient(#00e5ff, #2fe08a, #f4c542, #ff4dd8, #00e5ff); animation: frSpin 4s linear infinite; box-shadow: 0 0 0 calc(var(--s) * .03) #fff, 0 0 calc(var(--s) * .28) #00e5ff88; } .F-ex_pioneiro .fd-rib { background: linear-gradient(90deg, #00b8d4, #2fe08a, #00b8d4); color: #032; }

@@ -49,8 +49,8 @@ H.lgcreate = async () => {
   const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code = ''; for (let i = 0; i < 6; i++) code += ABC[Math.floor(Math.random() * ABC.length)];
   try {
     await api('PUT', `pr/lg/${code}/meta`, { name, own: me(), min: SEL.lgmin, max: SEL.lgmax, hr: SEL.lghr, per: SEL.lgper, st: 'lobby', v: 1, t: { '.sv': 'timestamp' } });
-    O.lgs.unshift(code); osave(); closeSheet(); CODE = code; pickClub(true);
-  } catch (e) { centerNote('Não consegui criar a liga. Confira a internet.'); }
+    O.lgs.unshift(code); osave(); closeSheet(); CODE = code; setTimeout(() => pickClub(true), 0);
+  } catch (e) { const m = String(e?.message || e); centerNote(/Permission|401|403/i.test(m) ? 'O servidor não deixou criar a liga (permissão). Avise no grupo de bugs com este código: ' + m.slice(0, 60) : /offline|Failed to fetch|NetworkError/i.test(m) ? 'Sem conexão. Confira a internet e tente de novo.' : 'Não consegui criar a liga: ' + m.slice(0, 80), 5000); console.warn('lgcreate', e); try { window.LumbraAnalytics?.event?.('erro_liga', { m: m.slice(0, 90) }); } catch {} }
 };
 H.lgjoin = async () => {
   const code = (document.getElementById('lgcode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) { centerNote('O código tem 6 letras/números.'); return; }
@@ -152,8 +152,8 @@ function table() {
 const budOf = (u) => { const t = table().find((x) => x.u === u); return (L.mem[u]?.bud ?? BUD0) + (t ? t.v * PR_W + t.e * PR_D + t.d * PR_L : 0); };
 function payMe() {
   const t = table().find((x) => x.u === me()); if (!t) return; const paid = O.lgPaid[L.code] || 0;
-  if (t.v > paid) { const d = t.v - paid; O.lgPaid[L.code] = t.v; osave(); pfAdd(d * 10, `Vitórias na liga ${L.meta.name}`, true); try { window.PONT?.stat('lgWins', d); window.PONT?.sp(d * 20, 'liga'); window.PEV?.track('liga', d); } catch {} }
-  if (L.meta.st === 'end' && table()[0]?.u === me() && !O.lgPaid[L.code + ':c']) { O.lgPaid[L.code + ':c'] = 1; O.lgw = (O.lgw || 0) + 1; osave(); pfAdd(200, `Campeão da liga ${L.meta.name}!`); setTimeout(() => { grant('ex_liga', 'Campeão de liga!'); grant('tit_campliga'); }, 2400); try { window.PFEED?.(`foi campeão da liga ${L.meta.name}`, 'lg'); window.PONT?.sp(150, 'liga'); } catch {} window.PONLINE_SYNC?.(); }
+  if (t.v > paid) { const d = t.v - paid; O.lgPaid[L.code] = t.v; osave(); pfAdd(d * 6, `Vitórias na liga ${L.meta.name}`, true); try { window.PONT?.stat('lgWins', d); window.PONT?.sp(d * 20, 'liga'); window.PEV?.track('liga', d); } catch {} }
+  if (L.meta.st === 'end' && table()[0]?.u === me() && !O.lgPaid[L.code + ':c']) { O.lgPaid[L.code + ':c'] = 1; O.lgw = (O.lgw || 0) + 1; osave(); pfAdd(120, `Campeão da liga ${L.meta.name}!`); setTimeout(() => { grant('ex_liga', 'Campeão de liga!'); grant('tit_campliga'); }, 2400); try { window.PFEED?.(`foi campeão da liga ${L.meta.name}`, 'lg'); window.PONT?.sp(150, 'liga'); } catch {} window.PONLINE_SYNC?.(); }
 }
 
 // ---------- tela da liga ----------
