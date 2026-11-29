@@ -357,7 +357,7 @@ function evalSecondary(G, c) {
   let ok = false;
   if (o.k === 'jovens') ok = G.players.filter((p) => p && p.club === c.id && p.age <= 22 && p.st.j >= 10).length >= o.n;
   else if (o.k === 'caixa') ok = c.money > 0;
-  else if (o.k === 'melhorar') { const comp = G.comps[c.league]; const gi = Math.max(0, comp.groups.findIndex((g) => g.includes(c.id))); const pos = standings(G, comp, gi).indexOf(c.id) + 1; ok = o.pos ? pos < o.pos : comp.table[c.id].w >= 10; }
+  else if (o.k === 'melhorar') { const comp = G.comps[c.league]; if (!comp?.groups) return null; const gi = Math.max(0, comp.groups.findIndex((g) => g.includes(c.id))); const pos = standings(G, comp, gi).indexOf(c.id) + 1; ok = o.pos ? pos < o.pos : comp.table[c.id].w >= 10; }
   else if (o.k === 'final') ok = Object.values(G.comps).some((k) => k.champion === c.id || k.runnerUp === c.id);
   else if (o.k === 'jejum') ok = (G.me.maxWinless || 0) < 6;
   return ok;
@@ -707,7 +707,7 @@ function worldEvents(G) {
   }
   // patrocinador interessado (boa fase)
   const form = G.comps[c.league]?.table[c.id]?.form || '';
-  if (!G.me.job.youth && c.fans > 68 && (form.match(/V/g) || []).length >= 4 && G.t - (cd.spint ?? -99) > 20) {
+  if (!G.me.job.youth && c.spons?.length && c.fans > 68 && (form.match(/V/g) || []).length >= 4 && G.t - (cd.spint ?? -99) > 20) {
     cd.spint = G.t;
     const s = c.spons.find((x) => x.slot === 'Manga') || c.spons[0];
     const val = Math.round(Math.max(s.val * rf(1.25, 1.5), sponsorValue(G, c, s.slot)) / 1000) * 1000;
