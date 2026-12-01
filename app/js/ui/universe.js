@@ -385,4 +385,5 @@ export function newsHome(G) {
 }
 S.newsHome = newsHome;
 // 7.0: central nova usa o mesmo jornal
-S.newsCards = (G, n = 3) => newsFeed(G, true).slice(0, n).map((it) => ({ art: newsArt(G, it, true), kick: KIND[it.kind][0], col: KIND[it.kind][1], txt: clean(it.n.txt), w: it.n.w, y: it.n.y }));
+S.newsCards = (G, n = 3) => { const PR = { clube: 0, voce: 1, rival: 2, mundo: 3, geral: 4 }; const all = newsFeed(G, true).slice(0, 40); const pick = all.filter((it) => it.kind !== 'geral').slice(0, n); for (const it of all) { if (pick.length >= n) break; if (!pick.includes(it)) pick.push(it); } void PR;
+  return pick.map((it) => ({ art: newsArt(G, it, true), kind: it.kind, topic: topicOf(it.n.txt), kick: KIND[it.kind][0], col: KIND[it.kind][1], txt: clean(it.n.txt), w: it.n.w, y: it.n.y, clubs: it.clubs })); };
