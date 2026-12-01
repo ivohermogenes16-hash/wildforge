@@ -137,3 +137,11 @@ background:radial-gradient(900px 420px at 12% -10%,rgba(47,224,138,.22),transpar
 #app .cv td:nth-child(2){white-space:nowrap;overflow:hidden;max-width:180px}
 #app .cv .grid>.col:nth-child(2) .card .kh a{white-space:nowrap}
 #app .cv .cvbar .ic{font-size:16px}
+/* 7.0.2 — mesmo topo em todas as abas */
+#app .cvright{position:relative;z-index:1;width:100%;margin:0;background:transparent}
+#app .cvh{flex:none;height:calc(70px * var(--k,.5));position:relative}
+#app .cv.cvtop{height:70px;animation:none}
+#app .cvright>main{flex:1;min-height:0;overflow-y:auto}
+#app .cv .nav i.back{color:#fff;padding:0 12px;display:flex;gap:6px;font:800 13px system-ui;background:rgba(255,255,255,.08)}
+#app .cv .club,#app .cv .date,#app .cv .cvbar,#app .cv .cvmeta,#app .cv .kh{cursor:pointer}
+#app .cv .cvbar:active,#app .cv .cvmeta:active{opacity:.7}

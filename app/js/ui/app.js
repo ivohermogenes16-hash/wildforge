@@ -92,6 +92,7 @@ export function render() {
   const now = userFixNow(G);
   const sc = app.querySelector('main')?.scrollTop || 0; const vk = (S.page || S.tab) + ':' + (S.page ? '' : S.sub[S.tab] || ''); const same = app.dataset.view === vk;
   app.style.setProperty('--cc1', c?.c1 || '#2fe08a'); app.style.setProperty('--cc2', c?.c2 || '#0b4d2c'); app.classList.add('fcx');
+  if (c && window.CENTRAL) { try { app.innerHTML = `<div class="cv-bg"></div><div class="right cvright"><div class="cvh"><div class="cv cvtop">${cvTop(G, S.tab)}</div></div><main class="${same ? '' : 'enter'}">${body}</main></div>`; app.dataset.view = vk; fitCentral(); if (same) app.querySelector('main').scrollTop = sc; try { S.afterRender?.(); } catch (e) { console.warn(e); } try { window.PCAREER?.(G); } catch {} return; } catch (e) { console.error(e); } }
   app.innerHTML = `<nav class="rail"><div class="rail-top">${c ? crest(c, 30) : '<b>P</b>'}</div>${NAV.filter(([k]) => k !== 'nat' || S.G.me.nat).map(([k, l, ic]) => `<button class="${S.tab === k && !S.page ? 'on' : ''}" data-a="tab" data-v="${k}">${ICONS[ic]}<span>${l}</span>${k === 'more' && unread ? `<span class="badge">${unread}</span>` : ''}</button>`).join('')}</nav>
   <div class="right"><header class="top">${S.page ? `<button class="btn sm" data-a="back">‹ Voltar</button>` : c ? crest(c, 32) : '<span class="logo" style="font-size:20px">P<span>.</span></span>'}
     <div class="grow"><div class="t1 ell">${esc(S.page ? (PAGES_T[S.page] || '') : title)}</div><div class="t2">${dateStr(Math.min(G.week, SEASON_WEEKS - 1), true)} de ${G.year} ${G.me.job && !G.me.job.youth ? (inWindow(G) ? '<span class="mk-pill open">Mercado aberto</span>' : '<span class="mk-pill">Mercado fechado</span>') : `· sem. ${Math.min(G.week, SEASON_WEEKS - 1) + 1}/${SEASON_WEEKS}`}${c && G.me.obj ? ` · 🎯 ${esc(G.me.obj.text)}` : ''}</div></div>
@@ -708,7 +709,7 @@ import { kitOf } from '../data/kits.js';
 window.DATEOFWEEK = dateOfWeek; window.WININFO = (G) => windowInfo(G); window.KITOF = kitOf; window.WAGES = weeklyWages; window.WAGEB = wageBudget;
 
 // ===================== 7.0: CENTRAL (igual à prévia) =====================
-function fitCentral() { const st = document.querySelector('.cv'); if (!st) return; const W = window.innerWidth, Hh = window.innerHeight; const k = Math.min(W / 1600, Hh / 720); st.style.transform = `scale(${k})`; st.style.left = Math.max(0, (W - 1600 * k) / 2) + 'px'; st.style.top = Math.max(0, (Hh - 720 * k) / 2) + 'px'; }
+function fitCentral() { const W = window.innerWidth, Hh = window.innerHeight; const k = Math.min(W / 1600, Hh / 720); app.style.setProperty('--k', k); for (const st of document.querySelectorAll('.cv')) { st.style.transform = `scale(${k})`; st.style.left = Math.max(0, (W - 1600 * k) / 2) + 'px'; st.style.top = st.classList.contains('cvtop') ? '0px' : Math.max(0, (Hh - 720 * k) / 2) + 'px'; } }
 window.addEventListener('resize', () => { if (document.querySelector('.cv')) fitCentral(); });
 const CVI = { home: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', sq: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.4 5.5 5.8"/>', tat: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>', jg: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', mk: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', base: '<path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/>', clube: '<path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/>', neg: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', carreira: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>', mundo: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>', nat: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>' };
 const CVNAME = { sq: 'Elenco', tat: 'Tática', jg: 'Jogos', mk: 'Mercado', base: 'Base', clube: 'Clube', neg: 'Negócios', carreira: 'Carreira', mundo: 'Mundo', nat: 'Seleção', more: 'Mais' };
@@ -723,6 +724,23 @@ const NART = {
   torcida: () => '<svg width="100%" height="100%" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice"><rect width="300" height="300" fill="#1a0c0c"/><g fill="#ff5a5f" fill-opacity=".25">' + Array.from({ length: 40 }, (_, i) => `<circle cx="${(i % 10) * 32 + 10}" cy="${Math.floor(i / 10) * 34 + 170}" r="12"/>`).join('') + '</g><path d="M60 60 L60 150 M60 60 L150 80 L60 100" stroke="#ffb3b3" stroke-width="4" fill="#ff5a5f55"/></svg>',
 };
 NART.geral = NART.estadio; NART.crise = NART.torcida; NART.selecao = NART.mercado;
+
+function cvTop(G, act) {
+  const me = G.me, c = myClub(G); const youth = me.job.youth; const now = userFixNow(G); const nf = nextUserFix(G);
+  const unread = G.inbox.filter((m) => !m.read).length; const D = cvDate(G, G.week, G.slot ? 3 : 0); const lg = G.comps[youth ? 'U20' : c.league];
+  const nfo = nf ? G.clubs[nf.h === c.id ? nf.a : nf.h] : null; const nfd = nf ? cvDate(G, nf.w, (nf.s || 0) * 3) : null;
+  const nav = NAV.filter(([k]) => k !== 'home' && (k !== 'nat' || me.nat) && CVI[k]);
+  const pg = S.page;
+  return `<div class="top">
+  <div class="club" data-a="tab" data-v="clube">${crest(c, 44)}<div><b class="h">${esc((youth ? c.name + ' Sub-20' : c.name).toUpperCase())}</b><small>Téc. ${esc(me.name)} · ${esc(lg?.short || '')} ${G.year}</small></div></div>
+  <div class="date" data-a="tab" data-v="jg"><small>${DSEM[D.wd]}</small><b class="h">${D.d} ${MES3[D.m]}</b></div>
+  <div class="nav">${pg ? '<i class="back" data-a="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Voltar</i>' : ''}${act === 'home' && !pg ? `<i class="on"><svg viewBox="0 0 24 24">${CVI.home}</svg>Central</i>` : `<i data-a="tab" data-v="home" title="Central"><svg viewBox="0 0 24 24">${CVI.home}</svg></i>`}${nav.map(([k]) => k === act && !pg ? `<i class="on" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24">${CVI[k]}</svg>${CVNAME[k] || ''}</i>` : `<i data-a="tab" data-v="${k}" title="${CVNAME[k] || ''}"><svg viewBox="0 0 24 24">${CVI[k]}</svg></i>`).join('')}</div>
+  <div class="ib" data-a="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+  <div class="ib" data-a="go" data-v="inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>${unread ? '<em></em>' : ''}</div>
+  <div class="pf" data-a="tloja"><span>P</span>${window.PPF ? Math.round(window.PPF.bal()) : 0}</div>
+  <div class="cont" data-a="continue"><div><b class="h">${now ? 'JOGAR' : 'CONTINUAR'}</b><small>${nfo ? `${DS3[nfd.wd]} · ${esc((nfo.short || nfo.name).toUpperCase())} (${nf.h === c.id ? 'C' : 'F'})` : 'AVANÇAR'}</small></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#04100a" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></div>
+</div>`;
+}
 window.CENTRAL = (G) => {
   const me = G.me, c = myClub(G); const youth = me.job.youth; const now = userFixNow(G); const nf = nextUserFix(G);
   const unread = G.inbox.filter((m) => !m.read).length;
@@ -759,43 +777,35 @@ window.CENTRAL = (G) => {
   const wk7 = window.WAGES ? window.WAGES(G, c.id) : 0; const f0 = c.fin || {}; const last = ((f0.tv || 0) + (f0.tick || 0) + (f0.spon || 0) + (f0.prize || 0) + (f0.tin || 0)) - ((f0.wages || 0) + (f0.tout || 0) + (f0.other || 0));
   // situação
   const mor = Math.round(sq.reduce((a, p) => a + (p.mor ?? 60), 0) / (sq.length || 1)); const fit = Math.round(sq.reduce((a, p) => a + (p.fit ?? 100), 0) / (sq.length || 1)); const finV = clamp(Math.round(50 + (c.money || 0) / Math.max(1e6, wk7 * 30) * 20), 3, 99);
-  const B = [['🙂', 'Moral do elenco', mor, '47,224,138', '#1f9d5c,#2fe08a'], ['💰', 'Finanças', finV, '244,197,66', '#c78c00,#f4c542'], ['💪', 'Condição física', fit, '76,201,240', '#1b7fb0,#4cc9f0'], youth ? ['⭐', 'Sua reputação', Math.round(me.rep), '179,107,255', '#7b3fd0,#b36bff'] : ['🏛️', 'Confiança da diretoria', Math.round(c.board.conf), '255,90,90', '#b23b3b,#ff7a7a']];
+  const B = [['🙂', 'Moral do elenco', mor, '47,224,138', '#1f9d5c,#2fe08a', 'sq'], ['💰', 'Finanças', finV, '244,197,66', '#c78c00,#f4c542', 'clube'], ['💪', 'Condição física', fit, '76,201,240', '#1b7fb0,#4cc9f0', 'sq'], youth ? ['⭐', 'Sua reputação', Math.round(me.rep), '179,107,255', '#7b3fd0,#b36bff', 'carreira'] : ['🏛️', 'Confiança da diretoria', Math.round(c.board.conf), '255,90,90', '#b23b3b,#ff7a7a', 'carreira']];
   const comp = lg; let tb = '';
   if (comp?.table?.[c.id]) { const gi = Math.max(0, (comp.groups || []).findIndex((g) => g.includes(c.id))); const tab = standings(G, comp, gi); const my = tab.indexOf(c.id); let rows = tab.slice(0, 8); if (my >= 8) rows = tab.slice(0, 7).concat([c.id]); const L = tab.length; const up = comp.up || (comp.tier === 1 ? 4 : 4); const dn = comp.down || 4; const last2 = tab[L - 1];
     if (!rows.includes(last2) && L > 9) rows.push(last2);
     tb = rows.map((id) => { const r = comp.table[id]; const pos = tab.indexOf(id) + 1; const cl = G.clubs[id]; return `<tr class="${pos <= up ? 'up4' : pos > L - dn ? 'dn4' : ''} ${id === c.id ? 'me' : ''}" data-a="club" data-v="${id}"><td>${pos}</td><td><span class="dot" style="background:${cl.c1}"></span>${esc(cl.short && cl.name.length > 13 ? cl.short : cl.name)}</td><td>${r.p}</td><td>${r.gf - r.ga > 0 ? '+' : r.gf - r.ga < 0 ? '−' : ''}${Math.abs(r.gf - r.ga)}</td><td class="p">${r.pts}</td></tr>`; }).join(''); }
   const fm = (comp?.table?.[c.id]?.form || '').slice(-5).split('').filter(Boolean);
   return `<div class="cv-bg"></div><div class="cv">
-<div class="top">
-  <div class="club">${crest(c, 44)}<div><b class="h">${esc((youth ? c.name + ' Sub-20' : c.name).toUpperCase())}</b><small>Téc. ${esc(me.name)} · ${esc(lg?.short || '')} ${G.year}</small></div></div>
-  <div class="date"><small>${DSEM[D.wd]}</small><b class="h">${D.d} ${MES3[D.m]}</b></div>
-  <div class="nav"><i class="on"><svg viewBox="0 0 24 24">${CVI.home}</svg>Central</i>${nav.map(([k]) => `<i data-a="tab" data-v="${k}" title="${CVNAME[k] || ''}"><svg viewBox="0 0 24 24">${CVI[k]}</svg></i>`).join('')}</div>
-  <div class="ib" data-a="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
-  <div class="ib" data-a="go" data-v="inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>${unread ? '<em></em>' : ''}</div>
-  <div class="pf" data-a="tloja"><span>P</span>${window.PPF ? Math.round(window.PPF.bal()) : 0}</div>
-  <div class="cont" data-a="continue"><div><b class="h">${now ? 'JOGAR' : 'CONTINUAR'}</b><small>${nfo ? `${DS3[nfd.wd]} · ${esc((nfo.short || nfo.name).toUpperCase())} (${nf.h === c.id ? 'C' : 'F'})` : 'AVANÇAR'}</small></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#04100a" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></div>
-</div>
+${cvTop(G, 'home')}
 <div class="grid">
   <div class="col">
     <div class="card" data-a="tab" data-v="mk"><div class="mk"><div class="ico"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></div><div><b class="h" style="font-size:19px">Mercado</b><div style="margin-top:3px">${W ? `<span class="tag ${W.open ? 'tg' : 'tr'}">${W.open ? `JANELA ABERTA · ${(W.left + 1) * 7} DIAS` : `JANELA FECHADA · ABRE EM ${W.next}`}</span>` : ''}</div></div></div>
       <div class="mkt">${decs.length ? `<b style="color:#ffd970">${decs.length} decisão(ões)</b> esperando você · ` : ''}${offers ? `<b style="color:#fff">${offers} proposta(s)</b> na mesa` : 'Nenhuma proposta nova'}${scouts ? ` · ${scouts} relatório(s) de olheiro` : ''}</div></div>
     <div class="tiles"><div class="card tile" data-a="tab" data-v="sq"><div class="l">IDADE MÉDIA</div><div class="n">${avgAge}<small>anos</small></div><div class="s">${u21} com até 21</div></div><div class="card tile" data-a="tab" data-v="sq"><div class="l">ELENCO</div><div class="n">${sq.length}<small>jog.</small></div><div class="s">Overall médio ${avgOvr}</div></div></div>
     ${best ? `<div class="card star" data-a="player" data-v="${best.id}" style="--k1:${kit.f}">${shirt(best)}<div class="cvovr"><small>OVR</small><b>${best.ovr}</b></div><div class="who"><small>★ DESTAQUE DO ELENCO</small><b class="h" ${shortName(best.n).length > 11 ? 'style="font-size:21px"' : ''}>${FLAG[best.nat] ? FLAG[best.nat].replace('width="16" height="11"', 'width="24" height="16"') : ''} ${esc(shortName(best.n).toUpperCase())}</b><span>${{ GOL: 'Goleiro', LD: 'Lateral', LE: 'Lateral', ZAG: 'Zagueiro', VOL: 'Volante', MC: 'Meia', MEI: 'Meia', PE: 'Ponta', PD: 'Ponta', ATA: 'Atacante' }[best.pos] || best.pos} · ${best.age} anos · ${best.st?.g || 0} gols</span></div></div>` : ''}
-    <div class="card" style="flex:1"><div class="kh">Agenda · ${MESN[D.m]}<a data-a="tab" data-v="jg">Ver tudo ›</a></div><div class="cal">${cal}</div><div class="cvleg"><span><i style="background:rgba(47,224,138,.5)"></i>Casa</span><span><i style="background:rgba(255,255,255,.25)"></i>Fora</span><span><i style="background:#f4c542"></i>Clássico</span></div></div>
+    <div class="card" style="flex:1" data-a="tab" data-v="jg"><div class="kh">Agenda · ${MESN[D.m]}<a data-a="tab" data-v="jg">Ver tudo ›</a></div><div class="cal">${cal}</div><div class="cvleg"><span><i style="background:rgba(47,224,138,.5)"></i>Casa</span><span><i style="background:rgba(255,255,255,.25)"></i>Fora</span><span><i style="background:#f4c542"></i>Clássico</span></div></div>
   </div>
   <div class="col">
-    <div class="card" style="padding:12px"><div class="kh" style="margin-bottom:10px">Notícias<a data-a="newsgo">Abrir jornal ›</a></div><div class="dots"><i class="on"></i><i></i><i></i></div><div class="news">${newsH}</div></div>
+    <div class="card" style="padding:12px"><div class="kh" style="margin-bottom:10px" data-a="newsgo">Notícias<a data-a="newsgo">Abrir jornal ›</a></div><div class="dots" data-a="newsgo"><i class="on"></i><i></i><i></i></div><div class="news">${newsH}</div></div>
     <div class="row2">
-      <div class="card"><div class="kh">Próximas partidas<a data-a="tab" data-v="jg">Calendário ›</a></div>${fxH}<div class="btnw" data-a="tab" data-v="jg">Ver calendário completo</div></div>
+      <div class="card"><div class="kh" data-a="tab" data-v="jg">Próximas partidas<a data-a="tab" data-v="jg">Calendário ›</a></div>${fxH}<div class="btnw" data-a="tab" data-v="jg">Ver calendário completo</div></div>
       <div class="card fin" data-a="tab" data-v="clube"><div class="kh">Finanças<a>Balanço ›</a></div><small>Saldo do clube</small><div class="big ${c.money < 0 ? 'dn' : ''}">${money(c.money)}</div>
         <div class="fl"><i>⇄</i>Teto da folha<span class="up">${money(window.WAGEB ? window.WAGEB(G, c) : 0)}</span></div><div class="fl"><i>👥</i>Folha salarial / semana<span>${money(wk7)}</span></div><div class="fl"><i>📈</i>Resultado da temporada<span class="${last >= 0 ? 'up' : 'dn'}">${last >= 0 ? '+ ' : '− '}${money(Math.abs(last))}</span></div></div>
     </div>
   </div>
   <div class="col">
-    <div class="card"><div class="kh">Situação do clube</div>${B.map(([ic, l, v, rgb, gr]) => `<div class="cvbar"><div class="ic" style="background:rgba(${rgb},.18)">${ic}</div><div class="t">${l}<div><i style="width:${v}%;background:linear-gradient(90deg,${gr})"></i></div></div><b>${v}</b></div>`).join('')}
-      <div class="cvmeta"><small>META DA TEMPORADA</small><b>${esc(me.obj?.text || (youth ? 'Revelar talentos' : '—'))}</b></div>
-      <div style="display:flex;align-items:center;margin-top:10px;font:700 11.5px system-ui;color:#b9cbc4">Forma atual<div class="cvform">${fm.length ? fm.map((x) => `<i class="${x}">${x}</i>`).join('') : '<span style="color:#8fa59d">—</span>'}</div></div></div>
-    <div class="card" style="flex:1"><div class="kh">${esc(comp?.short || 'Liga')} · Classificação<a data-a="tab" data-v="jg">Tabela ›</a></div><table><tr><th>#</th><th>CLUBE</th><th>J</th><th>SG</th><th>PTS</th></tr>${tb}</table><div class="cvleg"><span><i style="background:#2fe08a"></i>${comp?.tier === 1 ? 'Libertadores/Champions' : 'Acesso'}</span><span><i style="background:#ff5a5a"></i>Rebaixamento</span></div></div>
+    <div class="card"><div class="kh" data-a="tab" data-v="clube">Situação do clube</div>${B.map(([ic, l, v, rgb, gr, tb2]) => `<div class="cvbar" data-a="tab" data-v="${tb2}"><div class="ic" style="background:rgba(${rgb},.18)">${ic}</div><div class="t">${l}<div><i style="width:${v}%;background:linear-gradient(90deg,${gr})"></i></div></div><b>${v}</b></div>`).join('')}
+      <div class="cvmeta" data-a="tab" data-v="carreira"><small>META DA TEMPORADA</small><b>${esc(me.obj?.text || (youth ? 'Revelar talentos' : '—'))}</b></div>
+      <div data-a="tab" data-v="jg" style="display:flex;align-items:center;margin-top:10px;font:700 11.5px system-ui;color:#b9cbc4">Forma atual<div class="cvform">${fm.length ? fm.map((x) => `<i class="${x}">${x}</i>`).join('') : '<span style="color:#8fa59d">—</span>'}</div></div></div>
+    <div class="card" style="flex:1"><div class="kh" data-a="tab" data-v="jg">${esc(comp?.short || 'Liga')} · Classificação<a data-a="tab" data-v="jg">Tabela ›</a></div><table><tr><th>#</th><th>CLUBE</th><th>J</th><th>SG</th><th>PTS</th></tr>${tb}</table><div class="cvleg"><span><i style="background:#2fe08a"></i>${comp?.tier === 1 ? 'Libertadores/Champions' : 'Acesso'}</span><span><i style="background:#ff5a5a"></i>Rebaixamento</span></div></div>
   </div>
 </div></div>`;
 };
