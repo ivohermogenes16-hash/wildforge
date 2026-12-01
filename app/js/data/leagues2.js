@@ -19,6 +19,8 @@ export const COUNTRIES2 = {
   ZA: { name: 'África do Sul', flag: '🇿🇦', fed: 'SAFA', conf: 'CAF' },
   RU: { name: 'Rússia', flag: '🇷🇺', fed: 'RFU', conf: 'UEFA' },
   UA: { name: 'Ucrânia', flag: '🇺🇦', fed: 'UAF', conf: 'UEFA' },
+  BE: { name: 'Bélgica', flag: '🇧🇪', fed: 'RBFA', conf: 'UEFA' },
+  TR: { name: 'Turquia', flag: '🇹🇷', fed: 'TFF', conf: 'UEFA' },
 };
 // Federações e confederações dos países que já existiam
 export const FED_OLD = { BR: ['CBF', 'CONMEBOL'], AR: ['AFA', 'CONMEBOL'], EN: ['The FA', 'UEFA'], ES: ['RFEF', 'UEFA'], IT: ['FIGC', 'UEFA'] };
@@ -44,6 +46,9 @@ export const LEAGUES2 = [
   // 6.0: pedido da comunidade (Rússia fora das copas da UEFA desde 2022)
   { id: 'RUS1', country: 'RU', name: 'Premier League Russa', short: 'RPL', tier: 1, format: 'double', up: 0, down: 0, tv: 30e6, org: 'RPL' },
   { id: 'UKR1', country: 'UA', name: 'Premier League Ucraniana', short: 'UPL', tier: 1, format: 'double', up: 0, down: 0, tv: 4e6, org: 'UPL' },
+  // 7.0: pedido do criador
+  { id: 'BEL1', country: 'BE', name: 'Jupiler Pro League', short: 'Pro League', tier: 1, format: 'double', up: 0, down: 0, tv: 45e6, org: 'Pro League' },
+  { id: 'TUR1', country: 'TR', name: 'Süper Lig', short: 'Süper Lig', tier: 1, format: 'double', up: 0, down: 0, tv: 70e6, org: 'TFF' },
 ];
 
 export const CLUBS2 = {
@@ -247,6 +252,27 @@ export const CLUBS2 = {
     ['Kudrivka', 'KUD', 'Kudrivka', '#d50000', '#ffffff', 50, 'Kolos', 5], ['Livyi Bereh', 'LBE', 'Kiev', '#111111', '#ffffff', 50, 'Obolon Arena', 5],
     ['Bukovyna Chernivtsi', 'BUK', 'Chernivtsi', '#111111', '#ffffff', 50, 'Bukovyna', 12], ['Chornomorets Odessa', 'CHO', 'Odessa', '#0d47a1', '#111111', 52, 'Chornomorets', 34],
   ],
+  BEL1: [
+    ['Club Brugge', 'BRU', 'Bruges', '#0a3d91', '#111111', 80, 'Jan Breydel', 29], ['Union Saint-Gilloise', 'USG', 'Bruxelas', '#ffd200', '#0a3d91', 76, 'Joseph Marien', 9],
+    ['Anderlecht', 'AND', 'Bruxelas', '#4b2d84', '#ffffff', 76, 'Lotto Park', 22], ['Genk', 'GNK', 'Genk', '#0047ab', '#ffffff', 75, 'Cegeka Arena', 23],
+    ['Gent', 'GNT', 'Gante', '#0047ab', '#ffffff', 72, 'Planet Group Arena', 20], ['Royal Antwerp', 'ANT', 'Antuérpia', '#d50000', '#ffffff', 72, 'Bosuil', 16],
+    ['Standard de Liège', 'STL', 'Liège', '#d50000', '#ffffff', 70, 'Sclessin', 27], ['Charleroi', 'CHA', 'Charleroi', '#111111', '#ffffff', 66, 'Stade du Pays de Charleroi', 15],
+    ['Mechelen', 'MEC', 'Mechelen', '#ffd200', '#d50000', 66, 'AFAS Stadion', 16], ['Westerlo', 'WES', 'Westerlo', '#ffd200', '#0047ab', 64, 'Het Kuipje', 8],
+    ['OH Leuven', 'OHL', 'Leuven', '#ffffff', '#d50000', 63, 'Den Dreef', 10], ['Cercle Brugge', 'CER', 'Bruges', '#111111', '#1c8a3c', 64, 'Jan Breydel', 29],
+    ['Sint-Truiden', 'STV', 'Sint-Truiden', '#ffd200', '#0047ab', 62, 'Stayen', 14], ['Dender', 'DEN', 'Denderleeuw', '#ffffff', '#0047ab', 60, 'Van Roy', 6],
+    ['Zulte Waregem', 'ZWA', 'Waregem', '#d50000', '#1c8a3c', 60, 'Elindus Arena', 12], ['RAAL La Louvière', 'RAAL', 'La Louvière', '#1c8a3c', '#ffffff', 57, 'Tivoli', 8],
+  ],
+  TUR1: [
+    ['Galatasaray', 'GS', 'Istambul', '#a90432', '#fdb912', 84, 'RAMS Park', 52], ['Fenerbahçe', 'FB', 'Istambul', '#002d72', '#ffd200', 83, 'Şükrü Saracoğlu', 47],
+    ['Beşiktaş', 'BJK', 'Istambul', '#111111', '#ffffff', 79, 'Tüpraş Stadyumu', 42], ['Trabzonspor', 'TS', 'Trabzon', '#7a1c33', '#3aa0e0', 76, 'Papara Park', 40],
+    ['Başakşehir', 'IBFK', 'Istambul', '#f26522', '#0b2c5f', 73, 'Fatih Terim', 17], ['Samsunspor', 'SAM', 'Samsun', '#d50000', '#ffffff', 70, 'Samsun 19 Mayıs', 33],
+    ['Göztepe', 'GOZ', 'Izmir', '#ffd200', '#d50000', 69, 'Gürsel Aksel', 20], ['Eyüpspor', 'EYP', 'Istambul', '#6a1b9a', '#ffd200', 66, 'Recep Tayyip Erdoğan', 14],
+    ['Kasımpaşa', 'KAS', 'Istambul', '#0d47a1', '#ffffff', 66, 'Recep Tayyip Erdoğan', 14], ['Çaykur Rizespor', 'RIZ', 'Rize', '#1c8a3c', '#0d47a1', 65, 'Çaykur Didi', 15],
+    ['Konyaspor', 'KON', 'Konya', '#1c8a3c', '#ffffff', 65, 'Konya Büyükşehir', 42], ['Alanyaspor', 'ALA', 'Alanya', '#f57c00', '#1c8a3c', 65, 'Alanya Oba', 10],
+    ['Antalyaspor', 'ANT', 'Antália', '#d50000', '#ffffff', 64, 'Corendon Airlines Park', 32], ['Kayserispor', 'KAY', 'Kayseri', '#ffd200', '#d50000', 64, 'RHG Enertürk', 32],
+    ['Gaziantep FK', 'GFK', 'Gaziantep', '#d50000', '#111111', 64, 'Gaziantep Stadyumu', 33], ['Gençlerbirliği', 'GEN', 'Ancara', '#d50000', '#111111', 61, 'Eryaman', 20],
+    ['Kocaelispor', 'KOC', 'Izmit', '#1c8a3c', '#111111', 61, 'Kocaeli Stadyumu', 33], ['Fatih Karagümrük', 'FKG', 'Istambul', '#d50000', '#111111', 61, 'Atatürk Olimpiyat', 75],
+  ],
 };
 
 // Copas nacionais reais (com os clubes das divisões incluídas no jogo)
@@ -265,27 +291,31 @@ export const CUPS2 = [
   { id: 'NBC', name: 'Nedbank Cup', short: 'Nedbank Cup', country: 'ZA', from: ['RSA1'], prize: 0.8e6 },
   { id: 'RUC', name: 'Copa da Rússia', short: 'Copa da Rússia', country: 'RU', from: ['RUS1'], prize: 3e6 },
   { id: 'UKC', name: 'Copa da Ucrânia', short: 'Copa da Ucrânia', country: 'UA', from: ['UKR1'], prize: 0.5e6 },
+  { id: 'CBE', name: 'Copa da Bélgica', short: 'Copa da Bélgica', country: 'BE', from: ['BEL1'], prize: 2e6 },
+  { id: 'TKU', name: 'Copa da Turquia', short: 'Copa da Turquia', country: 'TR', from: ['TUR1'], prize: 3e6 },
 ];
 
 // Continentais: vagas por liga (adaptado a 16 clubes) e ordem de prioridade (principal antes da secundária)
 export const CONTS_ALL = [
   { id: 'LIB', name: 'Copa Libertadores', short: 'Libertadores', country: 'SA', org: 'CONMEBOL', prize: 125e6, slots: [['BRA', 6], ['ARG1', 5], ['URU1', 2], ['COL1', 3]], cups: ['CDB', 'CAR'] },
-  { id: 'UCL', name: 'Liga dos Campeões', short: 'Champions', country: 'EU', org: 'UEFA', prize: 150e6, slots: [['ENG1', 4], ['ESP1', 4], ['ITA1', 3], ['GER1', 3], ['FRA1', 1], ['POR1', 1]], cups: [] },
+  { id: 'UCL', name: 'Liga dos Campeões', short: 'Champions', country: 'EU', org: 'UEFA', prize: 150e6, swiss: 36, slots: [['ENG1', 5], ['ESP1', 5], ['ITA1', 5], ['GER1', 5], ['FRA1', 4], ['POR1', 3], ['NED1', 3], ['BEL1', 2], ['TUR1', 2], ['UKR1', 2]], cups: [] },
   { id: 'SUD', name: 'Copa Sul-Americana', short: 'Sul-Americana', country: 'SA', org: 'CONMEBOL', prize: 35e6, slots: [['BRA', 5], ['ARG1', 5], ['URU1', 3], ['COL1', 3]], cups: [] },
-  { id: 'UEL', name: 'Liga Europa', short: 'Liga Europa', country: 'EU', org: 'UEFA', prize: 55e6, slots: [['ENG1', 2], ['ESP1', 2], ['ITA1', 2], ['GER1', 2], ['FRA1', 3], ['POR1', 2], ['NED1', 3], ['UKR1', 1]], cups: ['FAC', 'CDR', 'CIT', 'DFB', 'CDF'] },
+  { id: 'UEL', name: 'Liga Europa', short: 'Liga Europa', country: 'EU', org: 'UEFA', prize: 55e6, swiss: 36, slots: [['ENG1', 4], ['ESP1', 4], ['ITA1', 4], ['GER1', 4], ['FRA1', 4], ['POR1', 4], ['NED1', 4], ['BEL1', 3], ['TUR1', 3], ['UKR1', 2]], cups: ['FAC', 'CDR', 'CIT', 'DFB', 'CDF'] },
   { id: 'CCC', name: 'Copa dos Campeões da Concacaf', short: 'Concacaf', country: 'NA', org: 'CONCACAF', prize: 15e6, slots: [['MEX1', 8], ['USA1', 8]], cups: ['USO'] },
   { id: 'ACL', name: 'Liga dos Campeões da AFC Elite', short: 'AFC Elite', country: 'AS', org: 'AFC', prize: 20e6, slots: [['KSA1', 6], ['JPN1', 6], ['AUS1', 4]], cups: ['KGC', 'EMP'] },
   { id: 'CAF', name: 'Liga dos Campeões da CAF', short: 'CAF Champions', country: 'AF', org: 'CAF', prize: 8e6, slots: [['MAR1', 8], ['RSA1', 8]], cups: ['TRO', 'NBC'] },
 ];
 
 export const ECON2 = {
-  WAGE: { DE: 1.3, FR: 1.1, PT: 0.7, NL: 0.8, MX: 0.8, US: 1.0, JP: 0.7, SA: 1.6, AU: 0.5, UY: 0.3, CO: 0.3, MA: 0.25, ZA: 0.25, RU: 0.9, UA: 0.3 },
-  TICKET: { DE: 180, FR: 150, PT: 80, NL: 120, MX: 60, US: 160, JP: 100, SA: 40, AU: 90, UY: 15, CO: 15, MA: 10, ZA: 10, RU: 60, UA: 15 },
-  BRAND: { DE: 2.2, FR: 2, PT: 1.4, NL: 1.4, MX: 1.2, US: 1.6, JP: 1, SA: 1.4, AU: 0.7, UY: 0.4, CO: 0.4, MA: 0.3, ZA: 0.3, RU: 0.8, UA: 0.4 },
+  WAGE: { DE: 1.3, FR: 1.1, PT: 0.7, NL: 0.8, MX: 0.8, US: 1.0, JP: 0.7, SA: 1.6, AU: 0.5, UY: 0.3, CO: 0.3, MA: 0.25, ZA: 0.25, RU: 0.9, UA: 0.3, BE: 0.75, TR: 0.95 },
+  TICKET: { DE: 180, FR: 150, PT: 80, NL: 120, MX: 60, US: 160, JP: 100, SA: 40, AU: 90, UY: 15, CO: 15, MA: 10, ZA: 10, RU: 60, UA: 15, BE: 110, TR: 70 },
+  BRAND: { DE: 2.2, FR: 2, PT: 1.4, NL: 1.4, MX: 1.2, US: 1.6, JP: 1, SA: 1.4, AU: 0.7, UY: 0.4, CO: 0.4, MA: 0.3, ZA: 0.3, RU: 0.8, UA: 0.4, BE: 1.1, TR: 1.3 },
   LVL: { DE: 2, FR: 1, SA: 1 },
-  FOREIGN: { DE: ['FR', 'NL', 'PT', 'BR'], FR: ['SN', 'MA', 'PT', 'BR'], PT: ['BR', 'ES', 'UY'], NL: ['DE', 'MA', 'BE'], MX: ['AR', 'CO', 'UY', 'BR'], US: ['MX', 'AR', 'CO', 'EN'], JP: ['BR', 'KR'], SA: ['BR', 'PT', 'FR', 'MA'], AU: ['EN', 'JP'], UY: ['AR', 'BR'], CO: ['AR', 'UY'], MA: ['SN', 'FR'], ZA: ['ZA'], RU: ['BR', 'CO', 'RS', 'AR'], UA: ['BR', 'UA'] },
+  FOREIGN: { BE: ['FR', 'NL', 'MA', 'CD', 'BR'], TR: ['BR', 'NL', 'DE', 'FR', 'SN'], DE: ['FR', 'NL', 'PT', 'BR'], FR: ['SN', 'MA', 'PT', 'BR'], PT: ['BR', 'ES', 'UY'], NL: ['DE', 'MA', 'BE'], MX: ['AR', 'CO', 'UY', 'BR'], US: ['MX', 'AR', 'CO', 'EN'], JP: ['BR', 'KR'], SA: ['BR', 'PT', 'FR', 'MA'], AU: ['EN', 'JP'], UY: ['AR', 'BR'], CO: ['AR', 'UY'], MA: ['SN', 'FR'], ZA: ['ZA'], RU: ['BR', 'CO', 'RS', 'AR'], UA: ['BR', 'UA'] },
 };
 export const NAMES2 = {
+  BE: { first: 'Lucas Arthur Noah Louis Jules Victor Mathis Thibaut Kevin Romelu Hans Arne Wout Maxim Siebe Lander Brecht Jelle Dries Senne'.split(' '), last: 'Peeters Janssens Maes Jacobs Mertens Willems Claes Goossens Wouters De Smet Dubois Lambert Vermeulen Desmet Hendrickx Van Damme Lemaire Michiels'.split(' ') },
+  TR: { first: 'Mehmet Emre Burak Can Kerem Arda Oğuz Ozan Barış Yusuf Mert Eren Ahmet Hakan Cenk Kaan Umut Batuhan Furkan Enes'.split(' '), last: 'Yılmaz Kaya Demir Şahin Çelik Yıldız Yıldırım Öztürk Aydın Özdemir Arslan Doğan Kılıç Aslan Çetin Kara Koç Kurt Özkan Şimşek'.split(' ') },
   RU: { first: 'Aleksandr Dmitri Sergey Andrey Maksim Ivan Nikita Artem Daniil Kirill Igor Matvey Ilya Pavel Egor Vladislav'.split(' '), last: 'Ivanov Smirnov Kuznetsov Popov Sokolov Petrov Volkov Morozov Lebedev Kozlov Novikov Fedorov Orlov Zaitsev Belov Medvedev'.split(' ') },
   UA: { first: 'Oleksandr Andriy Mykola Vitaliy Dmytro Yevhen Volodymyr Serhiy Bohdan Taras Yaroslav Artem Roman Denys Maksym Vladyslav'.split(' '), last: 'Shevchenko Kovalenko Bondarenko Tkachenko Kravchenko Oliynyk Melnyk Boyko Moroz Lysenko Marchenko Rudenko Savchenko Petrenko Klymenko Ponomarenko'.split(' ') },
   SA: { first: 'Mohammed Abdullah Salem Fahad Saud Nawaf Yasser Turki Sultan Faisal Hassan Ali Abdulrahman Saleh Khalid'.split(' '), last: 'Al-Dawsari Al-Shahrani Al-Ghannam Al-Bulaihi Al-Malki Al-Faraj Al-Amri Al-Owais Kanno Al-Breik Al-Shehri Al-Najei Al-Hamdan Al-Tambakti'.split(' ') },

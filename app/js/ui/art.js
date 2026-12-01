@@ -1,3 +1,4 @@
+import { flagSvg } from './flags.js';
 import { IMG } from '../store.js';
 import { hash, seeded, esc } from '../util.js';
 import { LEAGUES } from '../data/leagues.js';
@@ -113,7 +114,7 @@ ${hair}${br}
 
 export function ovrColor(o) { return o >= 85 ? '#2fe08a' : o >= 78 ? '#8fe06a' : o >= 70 ? '#d7e05a' : o >= 62 ? '#f4c542' : o >= 54 ? '#ff9f43' : '#ff6b5a'; }
 export const ovrBadge = (o) => `<span class="ovr" style="background:${ovrColor(o)}">${o}</span>`;
-export const FLAG = { BR: '🇧🇷', EN: '🏴', ES: '🇪🇸', IT: '🇮🇹', AR: '🇦🇷' };
+export const FLAG = new Proxy({}, { get: (_, k) => (typeof k === 'string' && k.length >= 2 && k.length <= 3 ? flagSvg(k, 16) : undefined) });
 
 export const ICONS = {
   biz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg>',

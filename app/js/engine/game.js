@@ -100,6 +100,7 @@ export function setObjective(G) {
   if (comp.kind === 'amateur') { pos = 1; text = 'Ser campeão e subir para a Série D'; }
   else if (comp.format === 'groups6') { pos = r <= 2 ? 1 : 3; text = r <= 2 ? 'Passar de fase e brigar pelo acesso' : 'Passar da fase de grupos'; }
   else if (r === 1) { pos = 1; text = 'Ser campeão'; }
+  else if (comp.up && comp.pof && r <= comp.up + 2) { pos = comp.pof[1]; text = `Subir: top ${comp.direct ?? 2} direto ou playoff (até o ${comp.pof[1]}º)`; }
   else if (comp.up && r <= comp.up + 2) { pos = comp.up; text = `Conseguir o acesso (top ${comp.up})`; }
   else if (r <= Math.ceil(n * 0.25)) { pos = Math.ceil(n * 0.25); text = `Terminar entre os ${pos} primeiros`; }
   else if (r <= Math.ceil(n * 0.6)) { pos = Math.ceil(n * 0.55); text = 'Fazer campanha de meio de tabela'; }
@@ -160,7 +161,7 @@ export function playSlot(G, userRes) {
     const youth = f.c === 'U20' || f.c === 'U17';
     const hc = G.clubs[f.h], ac = G.clubs[f.a];
     let res;
-    if (userRes && isUserFix(G, f)) res = userRes;
+    if (userRes && (isUserFix(G, f) || (G.pc && !youth && (f.h === G.pc.cid || f.a === G.pc.cid)))) res = userRes;
     else {
       const hl = f.c === 'U17' ? u17Lineup(G, hc) : lineupFor(G, hc, youth), al = f.c === 'U17' ? u17Lineup(G, ac) : lineupFor(G, ac, youth);
       const comp = G.comps[f.c];
@@ -219,7 +220,7 @@ function applyMatch(G, f, res) {
     else if (e.t === 'les') { p.inj = Math.max(p.inj, Math.max(1, Math.round((ri(1, 6) + (rnd() < 0.12 ? ri(4, 12) : 0)) * injMul(G.clubs[p.club])))); }
   }
   for (const [id, n] of Object.entries(ratingsOut)) { const p = G.players[id]; if (p) p.st.ns += clamp(n, 3, 10); }
-  f.notas = isUserFix(G, f) ? Object.fromEntries(Object.entries(ratingsOut).map(([k, v]) => [k, Math.round(clamp(v, 3, 10) * 10) / 10])) : undefined;
+  f.notas = (isUserFix(G, f) || (G.pc && (f.h === G.pc.cid || f.a === G.pc.cid))) ? Object.fromEntries(Object.entries(ratingsOut).map(([k, v]) => [k, Math.round(clamp(v, 3, 10) * 10) / 10])) : undefined;
   f.stats = res.stats; if (res.adv && isUserFix(G, f)) f.adv = res.adv;
   // bilheteria
   const hc = clubs[0];
@@ -554,6 +555,7 @@ function endSeason(G) {
         let up;
         if (L.format === 'groups6') up = comp.semis || standings(G, comp, 0).slice(0, 4);
         else if (L.format === 'zones2') up = [standings(G, comp, 0)[0], standings(G, comp, 1)[0]];
+        else if (comp.pof && comp.poUp?.length) up = standings(G, comp, 0).slice(0, comp.direct ?? 2).concat(comp.poUp.filter((x) => !standings(G, comp, 0).slice(0, comp.direct ?? 2).includes(x))).slice(0, L.up);
         else up = standings(G, comp, 0).slice(0, L.up);
         for (const id of up) moves.push([id, ls[i - 1].id, 'up']);
       }

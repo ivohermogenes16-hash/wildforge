@@ -1,5 +1,5 @@
 import { LEAGUES, COUNTRIES } from '../data/leagues.js';
-import { shuffle } from '../util.js';
+import { shuffle, rnd } from '../util.js';
 import { SEASON_WEEKS } from './econ.js';
 import { ensureU17, buildU20 } from './world.js';
 import { CUPS2, CONTS_ALL, COUNTRIES2 } from '../data/leagues2.js';
@@ -99,7 +99,10 @@ export function setupSeason(G) {
       scheduleRR(G, comp, true, [L.country === 'BR' ? 3 : 0, SEASON_WEEKS], 1);
     } else {
       comp.groups = [ids];
-      scheduleRR(G, comp, L.format === 'double', [L.country === 'BR' ? 3 : 0, SEASON_WEEKS], 1);
+      // 7.0: playoff de acesso (ex.: Série B 2026: 3º x 6º e 4º x 5º, ida e volta)
+      const poW = L.pof ? (L.poRounds || 1) * 2 : 0;
+      scheduleRR(G, comp, L.format === 'double', [L.country === 'BR' ? 3 : 0, SEASON_WEEKS - poW], 1);
+      if (L.pof) { comp.pof = L.pof; comp.poRounds = L.poRounds || 1; comp.direct = L.direct ?? 2; comp.poWeeks = Array.from({ length: poW }, (_, i) => SEASON_WEEKS - poW + i); }
     }
     G.comps[L.id] = comp;
   }
@@ -133,6 +136,7 @@ export function setupSeason(G) {
   // Continentais
   const qual = G.qual || {};
   for (const cont of CONTS) {
+    if (cont.swiss) { setupSwiss(G, cont, qual); continue; }
     let ids = qual[cont.id];
     if (!ids || ids.length < 16) ids = defaultQual(G, cont.id);
     const taken = new Set(Object.values(G.comps).filter((k) => k.kind === 'cont').flatMap((k) => k.clubs));
@@ -155,6 +159,34 @@ export function setupSeason(G) {
   setupMundial(G);
 }
 
+// 7.0: fase de liga (formato atual da Champions/Liga Europa): 36 clubes, 8 jogos contra adversários diferentes;
+// 1º-8º direto às oitavas, 9º-24º playoff, 25º-36º eliminados
+const SW_WEEKS = [5, 7, 10, 12, 14, 17, 19, 20]; const SW_KO = [25, 28, 32, 36, 41];
+function setupSwiss(G, cont, qual) {
+  const N = cont.swiss; const taken = new Set(Object.values(G.comps).filter((k) => k.kind === 'cont').flatMap((k) => k.clubs));
+  let ids = (qual[cont.id] || []).concat(defaultQual(G, cont.id));
+  ids = [...new Set(ids)].filter((id) => G.clubs[id] && G.clubs[id].league && !taken.has(id));
+  if (ids.length < N) for (const [lg] of cont.slots) for (const c of G.clubs.filter((x) => x.league === lg && !taken.has(x.id) && !ids.includes(x.id)).sort((a, b) => b.rep - a.rep)) { if (ids.length >= N) break; ids.push(c.id); }
+  ids = ids.slice(0, N); if (ids.length < 16) return;
+  const n = ids.length - (ids.length % 2);  ids = ids.slice(0, n);
+  const comp = newComp({ id: cont.id, kind: 'cont', name: cont.name, short: cont.short, country: cont.country, clubs: ids, prize: cont.prize });
+  comp.swiss = true; comp.groups = [ids.slice()];
+  for (const id of ids) comp.table[id] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: '' };
+  const played = new Map(ids.map((id) => [id, new Set()])); const home = new Map(ids.map((id) => [id, 0]));
+  const R = Math.min(8, ids.length - 1);
+  for (let r = 0; r < R; r++) {
+    let pairs = null;
+    for (let t = 0; t < 60 && !pairs; t++) {
+      const pool = shuffle(ids.slice()); const out = []; let ok = true;
+      while (pool.length) { const a = pool.shift(); const j = pool.findIndex((b) => !played.get(a).has(b)); if (j < 0) { ok = false; break; } out.push([a, pool.splice(j, 1)[0]]); }
+      if (ok) pairs = out;
+    }
+    if (!pairs) { const pool = shuffle(ids.slice()); pairs = []; while (pool.length > 1) pairs.push([pool.shift(), pool.shift()]); }
+    for (let [a, b] of pairs) { if (home.get(a) > home.get(b) || (home.get(a) === home.get(b) && rnd() < 0.5)) [a, b] = [b, a]; home.set(a, home.get(a) + 1); played.get(a).add(b); played.get(b).add(a); addFix(G, comp, SW_WEEKS[r], 0, a, b, 0); }
+  }
+  comp.rounds = R; comp.games = R; comp.koWeeks = SW_KO; comp.koQual = 8; comp.poZone = [9, 24];
+  G.comps[cont.id] = comp;
+}
 // 6.3: Mundial de Clubes — campeões continentais da temporada anterior + melhores do mundo, mata-mata em campo neutro
 const MUN_WEEKS = [22, 23, 24];
 function setupMundial(G) {
@@ -203,6 +235,19 @@ export function koWinner(f) {
   return f.pen && f.pen[0] > f.pen[1] ? f.h : f.a;
 }
 
+// 7.0: playoff de acesso dentro da liga
+function news0(G, txt) { G.news.unshift({ t: G.t, y: G.year, w: G.week, txt }); }
+function startPO(G, comp) {
+  const st = standings(G, comp, 0); const [a, b] = comp.pof; const seed = st.slice(a - 1, b);
+  const pairs = []; for (let i = 0; i < seed.length / 2; i++) pairs.push([seed[i], seed[seed.length - 1 - i]]);
+  comp.po = { seed, round: 0, ties: [] }; comp.phase = 'po'; comp.poUp = [];
+  poRound(G, comp, pairs, 0);
+  news0(G, `🔥 Playoff de acesso da ${comp.short}: ${pairs.map(([x, y]) => `${G.clubs[x].short || G.clubs[x].name} x ${G.clubs[y].short || G.clubs[y].name}`).join(' e ')}`);
+}
+function poRound(G, comp, pairs, r) {
+  const w0 = comp.poWeeks[r * 2], w1 = comp.poWeeks[r * 2 + 1] ?? w0 + 1;
+  comp.po.round = r; comp.po.ties = pairs.map(([better, worse]) => { const f1 = addFix(G, comp, Math.max(w0, G.week), 1, worse, better, -1, 50 + r * 2); const f2 = addFix(G, comp, Math.max(w1, G.week + 1), 1, better, worse, -1, 51 + r * 2); f1.po = f2.po = 1; return { w: better, b: worse, f: [f1.i, f2.i] }; });
+}
 // Avança fases (chamado após cada rodada)
 export function progressComps(G) {
   for (const comp of Object.values(G.comps)) {
@@ -210,6 +255,8 @@ export function progressComps(G) {
     const mine = G.fix.filter((f) => f.c === comp.id);
     if (comp.phase === 'rr') {
       if (mine.some((f) => f.hg == null)) continue;
+      if (comp.pof && comp.poWeeks) { startPO(G, comp); continue; }
+      if (comp.swiss) { const st = standings(G, comp, 0); const top = st.slice(0, 8), mid = st.slice(8, 24); const pairs = []; for (let i = 0; i < mid.length / 2; i++) pairs.push([mid[i], mid[mid.length - 1 - i]]); comp.byes = top; G.events.push({ t: 'contgroups', c: comp.id, clubs: st.slice() }); G.events.push({ t: 'advance', c: comp.id, clubs: top.concat(mid), n: 24 }); comp.koWeeks = SW_KO; startKO(G, comp, pairs, 0); continue; }
       if (comp.koWeeks.length) {
         const q = comp.groups.map((g, gi) => standings(G, comp, gi).slice(0, comp.koQual));
         let pairs = [];
@@ -232,6 +279,14 @@ export function progressComps(G) {
         } else comp.champion = standings(G, comp, 0)[0];
         G.events.push({ t: 'champion', c: comp.id, club: comp.champion });
       }
+    } else if (comp.phase === 'po') {
+      const P = comp.po; const fx = P.ties.flatMap((t) => t.f.map((i) => G.fix[i]));
+      if (fx.some((f) => f.hg == null)) continue;
+      const win = P.ties.map((t) => { const [f1, f2] = t.f.map((i) => G.fix[i]); const gb = (f1.h === t.b ? f1.hg : f1.ag) + (f2.h === t.b ? f2.hg : f2.ag); const gw = (f1.h === t.w ? f1.hg : f1.ag) + (f2.h === t.w ? f2.hg : f2.ag); return gw > gb ? t.w : t.b; });
+      if (P.round + 1 < comp.poRounds && win.length > 1) { const seeds = win.slice().sort((a, b) => P.seed.indexOf(a) - P.seed.indexOf(b)); poRound(G, comp, [[seeds[0], seeds[seeds.length - 1]]], P.round + 1); news0(G, `🔥 Final do playoff da ${comp.short}: ${G.clubs[seeds[0]].name} x ${G.clubs[seeds[seeds.length - 1]].name}`); continue; }
+      comp.poUp = (comp.poUp || []).concat(win); comp.phase = 'done'; comp.champion = standings(G, comp, 0)[0];
+      for (const id of win) news0(G, `⬆️ ${G.clubs[id].name} vence o playoff e sobe! (${comp.short})`);
+      G.events.push({ t: 'champion', c: comp.id, club: comp.champion });
     } else if (comp.phase === 'ko') {
       const r = comp.koRound; const ties = comp.ko[r].map((i) => G.fix[i]);
       if (ties.some((f) => f.hg == null)) continue;

@@ -13,7 +13,7 @@ import { coachWage } from './econ.js';
 import { newCoach, tl } from './life.js';
 
 export const NAT_WEEKS = [7, 13, 27, 35];
-const GW = [38, 39, 40], KW8 = [43, 44], KW16 = [42, 43, 44], KW32 = [41, 42, 43, 44];
+const GW = [38, 39, 40], KW8 = [43, 44], KW16 = [42, 43, 44], KW32 = [41, 42, 43, 44], KW48 = [41, 42, 43, 44, 45];
 const QUOTA = { GOL: 3, LD: 2, ZAG: 4, LE: 2, VOL: 2, MC: 3, MEI: 2, PE: 2, PD: 2, ATA: 3 };
 const LINE = { GOL: 'G', LD: 'D', ZAG: 'D', LE: 'D', VOL: 'M', MC: 'M', MEI: 'M', PE: 'A', PD: 'A', ATA: 'A' };
 
@@ -107,7 +107,7 @@ export function natSetupYear(G) {
     for (const w of NAT_WEEKS) { const codes = shuffle(Object.keys(G.nat.teams)); for (let i = 0; i + 1 < codes.length; i += 2) addFix(G, { w, comp: 'AMI', h: codes[i], a: codes[i + 1], st: 'a' }); }
   }
   const byCf = (cf, n) => Object.values(G.nat.teams).filter((t) => t.cf === cf).sort((a, b) => b.pts - a.pts).slice(0, n).map((t) => t.code);
-  if (y % 4 === 2 && y > 2026) makeTour(G, 'WC', 'Copa do Mundo ' + y, qualified(G, y - 3), 32);
+  if (y % 4 === 2 && y >= 2026) makeTour(G, 'WC', 'Copa do Mundo ' + y, qualified(G, y - 3), 48); // 7.0: formato de 48 seleções
   if (y % 4 === 0) {
     makeTour(G, 'CA', 'Copa América ' + y, byCf('SA', 10).concat(byCf('NC', 6)), 16);
     makeTour(G, 'EU', 'Eurocopa ' + y, byCf('EU', 16), 16);
@@ -128,7 +128,7 @@ export function qualified(G, cs) {
     const ord = tab ? qualTable(tab) : teams.sort((a, b) => team(G, b).rep - team(G, a).rep);
     out.push(...ord.slice(0, d.spots));
   }
-  return out.slice(0, 32);
+  return out.slice(0, 48);
 }
 export function qualTable(tab) { return Object.keys(tab).sort((a, b) => tab[b].pts - tab[a].pts || (tab[b].gf - tab[b].ga) - (tab[a].gf - tab[a].ga) || tab[b].gf - tab[a].gf); }
 function makeTour(G, id, name, teams, size) {
@@ -136,7 +136,7 @@ function makeTour(G, id, name, teams, size) {
   const sorted = teams.slice().sort((a, b) => team(G, b).pts - team(G, a).pts);
   const ng = size / 4; const groups = Array.from({ length: ng }, () => []);
   for (let pot = 0; pot < 4; pot++) shuffle(sorted.slice(pot * ng, pot * ng + ng)).forEach((c, i) => groups[i].push(c));
-  const T = { id, name, teams, groups, table: {}, ko: [], kw: size === 32 ? KW32 : size === 16 ? KW16 : KW8, champion: null, phase: 'g' };
+  const T = { id, name, teams, groups, table: {}, ko: [], kw: size === 48 ? KW48 : size === 32 ? KW32 : size === 16 ? KW16 : KW8, champion: null, phase: 'g' };
   for (const c of teams) T.table[c] = { p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
   groups.forEach((g, gi) => { roundRobin(g).forEach((r, ri2) => r.forEach(([h, a]) => addFix(G, { w: GW[ri2], comp: id, h, a, st: 'g', g: gi }))); });
   G.nat.tours[id] = T;
@@ -201,8 +201,11 @@ export function natProgress(G) {
     const mine = G.nat.fix.filter((f) => f.comp === T.id);
     if (T.phase === 'g') {
       if (mine.some((f) => f.hg == null)) continue;
-      const q = T.groups.map((g) => g.slice().sort((a, b) => T.table[b].pts - T.table[a].pts || (T.table[b].gf - T.table[b].ga) - (T.table[a].gf - T.table[a].ga) || T.table[b].gf - T.table[a].gf).slice(0, 2));
-      const pairs = []; for (let i = 0; i < q.length; i += 2) { pairs.push([q[i][0], q[i + 1][1]]); pairs.push([q[i + 1][0], q[i][1]]); }
+      const tb = (a, b) => T.table[b].pts - T.table[a].pts || (T.table[b].gf - T.table[b].ga) - (T.table[a].gf - T.table[a].ga) || T.table[b].gf - T.table[a].gf;
+      const full = T.groups.map((g) => g.slice().sort(tb)); const q = full.map((g) => g.slice(0, 2));
+      let pairs = [];
+      if (T.groups.length === 12) { const seeds = full.map((g) => g[0]).sort(tb).concat(full.map((g) => g[1]).sort(tb), full.map((g) => g[2]).sort(tb).slice(0, 8)); for (let i = 0; i < 16; i++) pairs.push([seeds[i], seeds[31 - i]]); }
+      else for (let i = 0; i < q.length; i += 2) { pairs.push([q[i][0], q[i + 1][1]]); pairs.push([q[i + 1][0], q[i][1]]); }
       T.phase = 'ko'; T.ko.push(pairs.map(([h, a]) => addFix(G, { w: T.kw[0], comp: T.id, h, a, st: 'ko', r: 0 }).i));
       news(G, `🌍 ${T.name}: definidos os confrontos do mata-mata.`);
     } else if (T.phase === 'ko') {

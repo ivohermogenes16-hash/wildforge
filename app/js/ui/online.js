@@ -25,8 +25,8 @@ const stat = (k, n = 1) => { O.st[k] = (O.st[k] || 0) + n; osave(); };
 
 // ---------- divisões e temporada mensal ----------
 export const DIVS = [
-  { id: 'bronze', t: 'Bronze', min: 0, c: '#c07a3a', pf: 20 }, { id: 'prata', t: 'Prata', min: 150, c: '#c9d2dc', pf: 50 }, { id: 'ouro', t: 'Ouro', min: 450, c: '#f4c542', pf: 100 },
-  { id: 'diam', t: 'Diamante', min: 1000, c: '#4cc9f0', pf: 180 }, { id: 'lenda', t: 'Lenda', min: 2000, c: '#b36bff', pf: 300 },
+  { id: 'bronze', t: 'Bronze', min: 0, c: '#c07a3a', pf: 10 }, { id: 'prata', t: 'Prata', min: 150, c: '#c9d2dc', pf: 25 }, { id: 'ouro', t: 'Ouro', min: 450, c: '#f4c542', pf: 50 },
+  { id: 'diam', t: 'Diamante', min: 1000, c: '#4cc9f0', pf: 90 }, { id: 'lenda', t: 'Lenda', min: 2000, c: '#b36bff', pf: 150 },
 ];
 const seaKey = (t = new Date()) => `m${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}`;
 const seaEnd = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() + 1, 1); };
@@ -216,18 +216,18 @@ H.onprof = async (i) => { const r = RANK[+i]; if (!r) return; let p = r; if (RT 
 
 // ---------- conquistas online ----------
 const ACH = [
-  { id: 'ch1', t: 'Primeiro desafio', d: 'Jogue o Desafio da Semana', k: 'chPlayed', n: 1, pf: 20 },
-  { id: 'ch10', t: 'Viciado em desafio', d: 'Jogue 10 tentativas no Desafio', k: 'chPlayed', n: 10, pf: 60 },
-  { id: 'chw25', t: 'Colecionador de vitórias', d: 'Vença 25 jogos no Desafio', k: 'chWins', n: 25, pf: 90, item: 'em_medalha' },
-  { id: 'chtop', t: 'Pódio', d: 'Termine uma semana no top 3 do Desafio', k: 'chTop3', n: 1, pf: 90 },
-  { id: 'lg1', t: 'Entre amigos', d: 'Entre numa liga com amigos', k: 'lgJoined', n: 1, pf: 20 },
-  { id: 'lgw10', t: 'Dono da rodada', d: 'Vença 10 jogos em ligas', k: 'lgWins', n: 10, pf: 60 },
-  { id: 'lgc', t: 'Campeão entre amigos', d: 'Seja campeão de uma liga', k: 'lgw', n: 1, pf: 120 },
-  { id: 'dv3', t: 'Elite', d: 'Chegue à divisão Ouro', k: 'divMax', n: 2, pf: 90 },
-  { id: 'dv5', t: 'Lendário', d: 'Chegue à divisão Lenda', k: 'divMax', n: 4, pf: 300 },
-  { id: 'col10', t: 'Colecionador', d: 'Tenha 10 itens na coleção', k: 'items', n: 10, pf: 50 },
-  { id: 'col30', t: 'Museu do técnico', d: 'Tenha 30 itens na coleção', k: 'items', n: 30, pf: 150 },
-  { id: 'str7', t: 'Fiel', d: 'Pegue o bônus diário 7 dias seguidos', k: 'streak', n: 7, pf: 40 },
+  { id: 'ch1', t: 'Primeiro desafio', d: 'Jogue o Desafio da Semana', k: 'chPlayed', n: 1, pf: 10 },
+  { id: 'ch10', t: 'Viciado em desafio', d: 'Jogue 10 tentativas no Desafio', k: 'chPlayed', n: 10, pf: 30 },
+  { id: 'chw25', t: 'Colecionador de vitórias', d: 'Vença 25 jogos no Desafio', k: 'chWins', n: 25, pf: 45, item: 'em_medalha' },
+  { id: 'chtop', t: 'Pódio', d: 'Termine uma semana no top 3 do Desafio', k: 'chTop3', n: 1, pf: 45 },
+  { id: 'lg1', t: 'Entre amigos', d: 'Entre numa liga com amigos', k: 'lgJoined', n: 1, pf: 10 },
+  { id: 'lgw10', t: 'Dono da rodada', d: 'Vença 10 jogos em ligas', k: 'lgWins', n: 10, pf: 30 },
+  { id: 'lgc', t: 'Campeão entre amigos', d: 'Seja campeão de uma liga', k: 'lgw', n: 1, pf: 60 },
+  { id: 'dv3', t: 'Elite', d: 'Chegue à divisão Ouro', k: 'divMax', n: 2, pf: 45 },
+  { id: 'dv5', t: 'Lendário', d: 'Chegue à divisão Lenda', k: 'divMax', n: 4, pf: 150 },
+  { id: 'col10', t: 'Colecionador', d: 'Tenha 10 itens na coleção', k: 'items', n: 10, pf: 25 },
+  { id: 'col30', t: 'Museu do técnico', d: 'Tenha 30 itens na coleção', k: 'items', n: 30, pf: 75 },
+  { id: 'str7', t: 'Fiel', d: 'Pegue o bônus diário 7 dias seguidos', k: 'streak', n: 7, pf: 20 },
   { id: 'shr', t: 'Garoto-propaganda', d: 'Compartilhe seu card', k: 'shares', n: 1, pf: 25 },
 ];
 const achVal = (a) => a.k === 'divMax' ? Math.max(O.st.divMax || 0, divOf(mySp()).mi) : a.k === 'items' ? CAT.filter((x) => has(x.id)).length : a.k === 'streak' ? (WAL.streak || 0) : a.k === 'lgw' ? (O.lgw || 0) : O.st[a.k] || 0;
@@ -290,7 +290,7 @@ H.oncardwa = () => { const p = CARD?.p || myProfile(); const t = `Sou o técnico
 const WEEK0 = Date.UTC(2026, 0, 5, 3); // segunda-feira 00h de Brasília
 export const weekNo = (t = Date.now()) => Math.floor((t - WEEK0) / (7 * 864e5));
 export const weekEnd = (n) => new Date(WEEK0 + (n + 1) * 7 * 864e5);
-export const PRIZE = [130, 90, 55, 25, 8]; // 1º, 2º-3º, até 10º, até 50º, participou
+export const PRIZE = [90, 60, 35, 15, 5]; // 1º, 2º-3º, até 10º, até 50º, participou
 const THEMES = [
   { id: 'normal', t: 'Sequência dura', d: 'Cinco jogos contra times mais fortes. Monte a melhor estratégia.' },
   { id: 'craque', t: 'Sem o craque', d: 'Seu melhor jogador está lesionado a semana toda.', fx: (sq) => { const b = [...sq].sort((a, c) => c.ovr - a.ovr)[0]; return sq.filter((p) => p !== b); } },

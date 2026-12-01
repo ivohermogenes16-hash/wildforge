@@ -384,3 +384,5 @@ export function newsHome(G) {
   return feed.map((it) => `<div class="np-mini">${newsArt(G, it, false)}<div class="grow"><span class="np-kick" style="--k:${KIND[it.kind][1]}">${KIND[it.kind][0]}</span><div class="sm b">${esc(clean(it.n.txt))}</div></div></div>`).join('') || '<div class="xs mut">Sem notícias sobre você ainda.</div>';
 }
 S.newsHome = newsHome;
+// 7.0: central nova usa o mesmo jornal
+S.newsCards = (G, n = 3) => newsFeed(G, true).slice(0, n).map((it) => ({ art: newsArt(G, it, true), kick: KIND[it.kind][0], col: KIND[it.kind][1], txt: clean(it.n.txt), w: it.n.w, y: it.n.y }));

@@ -79,6 +79,7 @@ const NAV = [['home', 'Início', 'home'], ['sq', 'Elenco', 'squad'], ['tat', 'T�
 export const PAGES = {}; export const PAGES_T = {}; export const PAGES_BACK = {};
 export function render() {
   const G = S.G; if (!G) return;
+  if (G.pc && PAGES.__pc) return PAGES.__pc();
   const c = myClub(G);
   const unread = G.inbox.filter((m) => !m.read).length;
   const title = c ? (G.me.job.youth ? `${c.name} Sub-20` : c.name) : 'Sem clube';
@@ -147,7 +148,7 @@ function hubBanner(G, c) {
   <div class="hb-form">${form ? form.split('').slice(-5).map((x) => `<i class="${x}">${x}</i>`).join('') : '<span class="xs mut">Sem jogos ainda</span>'}</div></div>
   <div class="hb-stats">${stat('Posição', pos ? pos + 'º' : '–', 'hl')}${stat('Pontos', pts === '' ? '–' : pts)}${stat('Média', avg)}${stat('Estrela', best ? `<span class="ell">${esc(shortName(best.n))}</span> <em>${best.ovr}</em>` : '–', 'wide')}${!youth ? stat('Diretoria', Math.round(c.board.conf) + '%') : stat('Reputação', Math.round(me.rep))}</div></div>`;
 }
-VIEWS.home = () => {
+VIEWS.homeOld = () => {
   const G = S.G, me = G.me, c = myClub(G);
   let col1 = '', col2 = '', col3 = '';
   if (!c) {
@@ -188,6 +189,70 @@ VIEWS.home = () => {
   col1 = `<div id="homex"></div>` + col1;
   return `${c ? hubBanner(G, c) : ''}<div class="dash"><div>${col1}</div><div>${col2 || col3}</div>${col2 ? `<div>${col3}</div>` : ''}</div>`;
 };
+
+// 7.0: central da carreira (painel fluido)
+VIEWS.home = () => {
+  const G = S.G, me = G.me, c = myClub(G);
+  if (!c) return VIEWS.homeOld();
+  const youth = me.job.youth; const nf = nextUserFix(G);
+  const sq = G.players.filter((p) => p && p.club === c.id && (youth ? p.u20 : !p.u20));
+  const avgAge = sq.length ? (sq.reduce((s2, p) => s2 + p.age, 0) / sq.length).toFixed(1).replace('.', ',') : '–'; const u21 = sq.filter((p) => p.age <= 21).length;
+  const avgOvr = Math.round(sq.reduce((s2, p) => s2 + p.ovr, 0) / (sq.length || 1));
+  const best = sq.slice().sort((x, y) => (y.st?.ns || 0) / Math.max(1, y.st?.j || 0) * Math.min(1, (y.st?.j || 0) / 5) + y.ovr / 30 - ((x.st?.ns || 0) / Math.max(1, x.st?.j || 0) * Math.min(1, (x.st?.j || 0) / 5) + x.ovr / 30))[0];
+  const kit = (() => { try { return window.KITOF ? window.KITOF(c) : null; } catch { return null; } })();
+  const W = (() => { try { return window.WININFO ? window.WININFO(G) : null; } catch { return null; } })();
+  const offers = G.inbox.filter((m) => (m.kind === 'offer' || m.kind === 'dec') && !m.done && !m.expired).length;
+  // notícias
+  const NC = S.newsCards ? S.newsCards(G, 3) : [];
+  const newsH = NC.length ? NC.map((n, i) => `<div class="cx-news ${i === 2 ? 'hl' : ''}" data-a="newsgo" style="--k:${n.col};--d:${i * 0.07}s">${n.art}<div class="cx-nt"><span class="cx-kick">${esc(n.kick)}</span><b>${esc(n.txt)}</b><small>${wk(n.w)} ${n.y}</small></div></div>`).join('') : '<div class="xs mut">Sem notícias ainda. Jogue algumas rodadas!</div>';
+  // próximos jogos
+  const nexts = fixturesOf(G, c.id).filter((f) => f.hg == null && (youth ? f.c === 'U20' : G.comps[f.c]?.kind !== 'youth')).slice(0, 3);
+  const nowF = userFixNow(G);
+  const nxH = nexts.map((f) => { const o = G.clubs[f.h === c.id ? f.a : f.h]; const isNow = nowF && nowF.i === f.i; return `<div class="cx-fx ${isNow ? 'now' : ''}" data-a="${isNow ? 'continue' : 'club'}" data-v="${isNow ? '' : o.id}"><span class="cx-ha">${f.h === c.id ? 'C' : 'F'}</span>${crest(o, 28)}<div class="grow"><b>${esc(o.name)}</b><small>${esc(compName(f.c))} · ${esc(fixPhase(f))}</small></div><div class="cx-when"><b>${isNow ? 'HOJE' : wk(f.w)}</b><small>força ${Math.round(strength(G, o.id, youth))}</small></div></div>`; }).join('') || '<div class="xs mut">Sem jogos marcados.</div>';
+  // situação
+  const mor = Math.round(sq.reduce((s2, p) => s2 + (p.mor ?? 60), 0) / (sq.length || 1)); const fit = Math.round(sq.reduce((s2, p) => s2 + (p.fit ?? 100), 0) / (sq.length || 1));
+  const wwk = window.WAGES ? window.WAGES(G, c.id) : 1e5; const finV = clamp(Math.round(50 + (c.money || 0) / Math.max(1e6, wwk * 30) * 20), 3, 99);
+  const bars = [['<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9.5h.01M15 9.5h.01"/></svg>', 'Moral do elenco', mor, '#2fe08a'], ['💰', 'Finanças', finV, '#f4c542'], ['💪', 'Condição física', fit, '#4cc9f0'], ...(!youth ? [['🏛️', 'Confiança da diretoria', Math.round(c.board.conf), '#ff5a6a']] : [['⭐', 'Sua reputação', Math.round(me.rep), '#b36bff']])];
+  const sitH = bars.map(([ic, l, v, col], i) => `<div class="cx-bar" style="--c:${col};--d:${i * 0.08}s"><span class="cx-bi">${ic}</span><div class="grow"><small>${l}</small><i><b style="width:${v}%"></b></i></div><em>${v}</em></div>`).join('');
+  // classificação
+  const nfc = nf ? G.comps[nf.c] : null; let compId = youth ? 'U20' : c.league; if (nfc && nfc.table?.[c.id] && nf.ko < 0) compId = nf.c; const comp = G.comps[compId];
+  let tbH = ''; if (comp && comp.table?.[c.id]) { const gi = Math.max(0, (comp.groups || []).findIndex((g) => g.includes(c.id))); const tab = standings(G, comp, gi); const me2 = tab.indexOf(c.id); const from = clamp(me2 - 4, 0, Math.max(0, tab.length - 9)); const rows = tab.slice(from, from + 9); const up = comp.up || (comp.tier > 1 ? 4 : 0), dn = comp.down || 4;
+    tbH = `<table class="cx-tb"><tr><th>#</th><th class="l">Clube</th><th>J</th><th>SG</th><th>P</th></tr>${rows.map((id) => { const r = comp.table[id]; const pos = tab.indexOf(id) + 1; const z = pos <= (comp.tier === 1 ? 4 : up) ? 'z1' : pos > tab.length - dn ? 'z3' : comp.tier !== 1 && pos <= 6 && comp.po ? 'z2' : ''; return `<tr class="${id === c.id ? 'me' : ''} ${z}" data-a="club" data-v="${id}"><td>${pos}</td><td class="l"><span class="row" style="gap:5px">${crest(G.clubs[id], 15)}<span class="ell">${esc(G.clubs[id].short || G.clubs[id].name)}</span></span></td><td>${r.p}</td><td>${r.gf - r.ga > 0 ? '+' : ''}${r.gf - r.ga}</td><td class="b">${r.pts}</td></tr>`; }).join('')}</table>`; }
+  // agenda (mês atual)
+  const D0 = window.DATEOFWEEK ? window.DATEOFWEEK(G.week) : { d: 1, m: 0 }; const mes = D0.m; const mdays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes];
+  const marks = {}; for (const f of fixturesOf(G, c.id)) { const d = window.DATEOFWEEK ? window.DATEOFWEEK(f.w, (f.s || 0) * 3) : null; if (d && d.m === mes) marks[d.d] = f.h === c.id ? 'h' : 'a'; }
+  const first = new Date(G.year, mes, 1).getDay(); let cal = ''; for (let i = 0; i < first; i++) cal += '<i></i>'; for (let d = 1; d <= mdays; d++) cal += `<i class="${marks[d] || ''} ${d === D0.d ? 'td' : ''}">${d}</i>`;
+  const MESN = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'][mes];
+  const decs = G.inbox.filter((m) => m.kind === 'dec' && !m.done && !m.expired);
+  const fm = (comp?.table?.[c.id]?.form || '').slice(-5).split('').filter(Boolean);
+  const shirt = (p) => { const k = kit || { f: c.c1, f2: c.c2, p: 0 }; const pat = k.p === 1 ? [1, 3, 5].map((i) => `<rect x="${i * 17}" width="17" height="120" fill="${k.f2}"/>`).join('') : k.p === 2 ? [1, 3, 5, 7].map((i) => `<rect y="${i * 14}" width="120" height="14" fill="${k.f2}"/>`).join('') : k.p === 4 ? `<rect x="60" width="60" height="120" fill="${k.f2}"/>` : ''; const P = 'M40 6 Q60 18 80 6 L98 11 Q108 15 116 32 L102 44 L94 38 L95 104 Q60 110 25 104 L26 38 L18 44 L4 32 Q12 15 22 11 Z'; const tc = (textOn ? textOn(k.f) : '#fff'); return `<svg viewBox="0 0 120 114" class="cx-shirt"><defs><clipPath id="cxs"><path d="${P}"/></clipPath></defs><g clip-path="url(#cxs)"><rect width="120" height="120" fill="${k.f}"/>${pat}<rect width="120" height="120" fill="url(#cxg)"/></g><linearGradient id="cxg" x1="0" x2="1"><stop offset="0" stop-opacity=".25"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-opacity=".25"/></linearGradient><path d="${P}" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.4"/><text x="60" y="80" text-anchor="middle" font-weight="900" font-size="38" font-style="italic" fill="${tc}" stroke="#000" stroke-width="1">${(p.num || (sq.indexOf(p) % 23) + 1)}</text></svg>`; };
+  return `<div class="cx">
+  ${decs.length ? `<div class="cx-dec" data-a="msg" data-v="${decs[0].id}"><span>⚡</span><b>${decs.length} decisão(ões) pendente(s)</b><small>${esc(decs[0].title)} · responda até ${wk(decs[0].exp)}</small><em>Responder ›</em></div>` : ''}
+  <div class="cx-grid">
+   <div class="cx-col">
+    <div class="cx-card cx-mk" data-a="tab" data-v="mk"><div class="cx-mki">⇄</div><div class="grow"><b class="cx-h">Mercado</b>${W ? `<span class="cx-pill ${W.open ? 'on' : ''}">${W.open ? `ABERTA · ${W.left + 1} SEM.` : `ABRE EM ${W.next}`}</span>` : ''}<small>${offers ? `<b>${offers} proposta(s)</b> esperando resposta` : 'Acompanhe as negociações'}</small></div></div>
+    <div class="cx-two"><div class="cx-card cx-mini" data-a="tab" data-v="sq"><small>IDADE MÉDIA</small><b>${avgAge}<em>anos</em></b><span>${u21} com até 21</span></div><div class="cx-card cx-mini" data-a="tab" data-v="sq"><small>ELENCO</small><b>${sq.length}<em>jog.</em></b><span>Overall médio ${avgOvr}</span></div></div>
+    ${best ? `<div class="cx-card cx-star" data-a="player" data-v="${best.id}" style="--c1:${c.c1};--c2:${c.c2}">${shirt(best)}<div class="cx-ovr"><small>OVR</small><b>${best.ovr}</b></div><div class="cx-who"><small>★ DESTAQUE DO ELENCO</small><b>${FLAG[best.nat] || ''}<span class="ell">${esc(shortName(best.n).toUpperCase())}</span></b><span>${POS_NAME_SHORT[best.pos] || best.pos} · ${best.age} anos${best.st?.g ? ` · ${best.st.g} gols` : ''}</span></div></div>` : ''}
+    <div class="cx-card cx-cal"><div class="cx-hd"><b class="cx-h">Agenda · ${MESN.toLowerCase()}</b><a data-a="tab" data-v="jg">Ver tudo ›</a></div><div class="cx-cg">${['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x) => `<u>${x}</u>`).join('')}${cal}</div><div class="cx-leg"><i class="h"></i>Casa<i class="a"></i>Fora</div></div>
+   </div>
+   <div class="cx-col cx-mid">
+    <div class="cx-card"><div class="cx-hd"><b class="cx-h">Notícias</b><a data-a="newsgo">Abrir jornal ›</a></div><div class="cx-nrow">${newsH}</div></div>
+    <div class="cx-two">
+     <div class="cx-card"><div class="cx-hd"><b class="cx-h">Próximas partidas</b><a data-a="tab" data-v="jg">Calendário ›</a></div>${nxH}<button class="cx-btn" data-a="continue">${nowF ? '▶ Ir para o jogo' : 'Continuar ›'}</button><button class="cx-btn gh" data-a="simper">⏩ Simular período</button></div>
+     <div class="cx-card cx-fin" data-a="tab" data-v="clube"><div class="cx-hd"><b class="cx-h">Finanças</b><a>Balanço ›</a></div><small>Saldo do clube</small><b class="cx-big ${c.money < 0 ? 'neg' : ''}">${money(c.money)}</b>
+      <div class="cx-fl"><span>👥 Folha semanal</span><b>${money(window.WAGES ? window.WAGES(G, c.id) : 0)}</b></div><div class="cx-fl"><span>📊 Teto da folha</span><b>${money(window.WAGEB ? window.WAGEB(G, c) : 0)}</b></div><div class="cx-fl"><span>👤 Seu dinheiro</span><b>${money(me.money)}</b></div></div>
+    </div>
+   </div>
+   <div class="cx-col">
+    <div class="cx-card"><div class="cx-hd"><b class="cx-h">Situação do clube</b></div>${sitH}
+     <div class="cx-meta"><small>META DA TEMPORADA</small><b>${esc(me.obj?.text || (youth ? 'Revelar talentos' : '—'))}</b></div><div class="cx-form"><span>Forma atual</span>${fm.length ? fm.map((x) => `<i class="f${x}">${x}</i>`).join('') : '<em>—</em>'}</div></div>
+    ${tbH ? `<div class="cx-card"><div class="cx-hd"><b class="cx-h">${esc(comp.short || comp.name)}</b><a data-a="tab" data-v="jg">Tabela ›</a></div>${tbH}</div>` : ''}
+   </div>
+  </div>
+  <div class="cx-extra">${window.PONHOME ? window.PONHOME() : ''}<div class="vid-slot">${window.PVIDCARD ? window.PVIDCARD() : ''}</div><div id="homex"></div></div>
+  </div>`;
+};
+const POS_NAME_SHORT = { GOL: 'Goleiro', LD: 'Lateral', LE: 'Lateral', ZAG: 'Zagueiro', VOL: 'Volante', MC: 'Meia', MEI: 'Meia', PE: 'Ponta', PD: 'Ponta', ATA: 'Atacante' };
 
 // ---------- ELENCO (tabela estilo FM) ----------
 export function mySide() {
@@ -360,6 +425,7 @@ function compGroups(all) {
 export function koRoundName(comp, r) { const left = comp.koWeeks.length - r; return left === 1 ? 'Final' : left === 2 ? 'Semifinal' : left === 3 ? 'Quartas de final' : left === 4 ? 'Oitavas de final' : `${r + 1}ª fase`; }
 export function fixPhase(f) {
   const G = S.G; const comp = G.comps[f.c]; if (!comp) return '';
+  if (f.po) return `Playoff de acesso · ${f.ko >= 52 ? 'final · ' : ''}${f.ko % 2 ? 'volta' : 'ida'}`;
   if (f.ko >= 0) return koRoundName(comp, f.ko);
   const same = G.fix.filter((x) => x.c === f.c && x.ko < 0 && (x.h === f.h || x.a === f.h)).sort((a, b) => a.w - b.w || a.s - b.s);
   const rd = same.indexOf(f) + 1;
@@ -635,3 +701,7 @@ H.jnok = () => {
   } else if (n.tries++ < 1) { toast('❌ O clube recusou esses termos. Última chance: reduza o pedido.', 3000); n.wage = Math.round((n.wage + n.base) / 2); replaceSheet(jobNegHtml()); }
   else { m.done = true; closeSheet(); toast(`O ${c.name} desistiu da negociação.`, 3000); render(); save(); }
 };
+
+import { dateOfWeek, windowInfo, weeklyWages, wageBudget } from '../engine/market.js';
+import { kitOf } from '../data/kits.js';
+window.DATEOFWEEK = dateOfWeek; window.WININFO = (G) => windowInfo(G); window.KITOF = kitOf; window.WAGES = weeklyWages; window.WAGEB = wageBudget;

@@ -74,7 +74,7 @@ export function autoLineup(G, club, youth, keepFit = true, pool0 = null) {
     const slot = form[i][0]; let best = null, bv = -1;
     for (const p of pool) {
       if (used.has(p.id)) continue;
-      let v = effAt(p, slot); if (keepFit && p.fit < 70) v *= 0.85;
+      let v = effAt(p, slot); if (keepFit && p.fit < 70) v *= 0.85; if (p.pc && G.pc) v += G.pc.trustB || 0;
       if (v > bv) { bv = v; best = p; }
     }
     if (best) { xi[i] = best.id; used.add(best.id); }
@@ -83,6 +83,7 @@ export function autoLineup(G, club, youth, keepFit = true, pool0 = null) {
   const bn = [];
   const gk = bench.find((p) => p.pos === 'GOL'); if (gk) bn.push(gk.id);
   for (const p of bench) { if (bn.length >= 9) break; if (!bn.includes(p.id)) bn.push(p.id); }
+  if (G.pc) { const q = bench.find((p) => p.pc); if (q && !bn.includes(q.id) && (G.pc.trust ?? 50) >= 20) { if (bn.length >= 9) bn.pop(); bn.push(q.id); } }
   return { xi, bench: bn };
 }
 
@@ -172,6 +173,8 @@ export class LiveMatch {
   constructor(G, f, sides, opt = {}) {
     // sides: [{club, xi, bench, tact, user}] ×2
     this.G = G; this.f = f; this.s = sides; this.opt = opt;
+    this.xi0 = [sides[0].xi.slice(), sides[1].xi.slice()];
+    if (opt.pc) { this.pc = opt.pc; const n = opt.pc.n || 4; const q = []; for (let i = 0; i < n; i++) q.push(ri(6 + Math.floor(i * 82 / n), Math.min(88, 6 + Math.floor((i + 1) * 82 / n)))); this.pcQ = q.sort((a, b) => a - b); }
     this.min = 0; this.score = [0, 0]; this.ev = []; this.subs = [0, 0]; this.sent = [new Set(), new Set()];
     this.st = { pos: [0, 0], sh: [0, 0], ont: [0, 0], cor: [0, 0], fal: [0, 0] };
     this.ball = { x: 0.5, y: 0.5, own: 0 }; this.played = [new Set(sides[0].xi), new Set(sides[1].xi)];
@@ -208,7 +211,7 @@ export class LiveMatch {
   }
   step() {
     if (this.done) return [];
-    if (this.pend) { if (this.auto || (!this.s[0].user && !this.s[1].user)) return this.resolveLance(rnd() < (this.pend.q || 0.3)); return []; }
+    if (this.pend) { if (this.pend.kind === 'pc') { if (this.auto) return this.resolvePc({ ok: rnd() < (this.pend.q || 0.35), act: this.pend.acts?.[0] || 'chutar' }); return []; } if (this.auto || (!this.s[0].user && !this.s[1].user)) return this.resolveLance(rnd() < (this.pend.q || 0.3)); return []; }
     this.min++;
     for (const i of [0, 1]) { const sd = this.s[i]; for (const id of sd.xi) { if (this.sent[i].has(id)) continue; const p = this.G.players[id]; if (!p) continue; if (this.en[id] == null) this.en[id] = p.fit; this.en[id] = Math.max(15, this.en[id] - fitRate(p, sd.tact) * (this.wx().fit || 1) * (this.min > 45 ? 1.12 : 0.88) * (0.85 + Math.random() * 0.3)); } }
     for (const i of [0, 1]) aiInMatch(this.G, i, this.s[i], this.score, this.min);
@@ -219,6 +222,9 @@ export class LiveMatch {
     const own = rnd() < pos0 ? 0 : 1; this.st.pos[own]++;
     this.ball.own = own; this.track(own, R0, R1);
     if (this.pend) return out;
+    // carreira de jogador: momentos decisivos do seu jogador
+    if (this.pc) { const on = this.pcOn(); if (on && !this.pcWas && this.min > 2) { const left = Math.max(1, Math.round((this.pc.n || 4) * (90 - this.min) / 85)); const q = []; for (let i = 0; i < left; i++) q.push(ri(this.min + 2, 88)); this.pcQ = q.sort((a, b) => a - b); } this.pcWas = on; }
+    if (this.pc && !this.auto && this.pcQ && this.pcQ.length && this.min >= this.pcQ[0] && this.min < 90) { this.pcQ.shift(); const mo = this.pcMoment(); if (mo) { this.pend = mo; out.push(this.push({ ...mo })); return out; } }
     // pênalti em falta na área (com checagem do VAR às vezes)
     if (this.min !== 45 && this.min >= 6 && this.min < 89 && rnd() < 0.0055) { const sdp = this.s[own]; const xip = sdp.xi.filter((id) => !this.sent[own].has(id)); const tk = pickScorer(this.G, xip, this.form(own)); const gkp = this.s[1 - own].xi.find((id, k) => this.form(1 - own)[k][0] === 'GOL');
       if (this.s[own].user && !this.auto) { this.pend = { t: 'lance', kind: 'pen', side: own, p: tk, gk: gkp, q: 0.76, xg: 0.76, var: rnd() < 0.3 }; out.push(this.push({ ...this.pend })); return out; }
@@ -302,7 +308,7 @@ export class LiveMatch {
       let best = null, bv = -1;
       for (const id of sd.bench) {
         if (this.played[i].has(id) || used.has(id)) continue; const p = G.players[id]; if (!p || !available(p)) continue;
-        let v = effAt(p, c.slot);
+        let v = effAt(p, c.slot); if (p.pc && G.pc) v += 4 + (G.pc.trustB || 0);
         // perdendo: prefere atacante; ganhando: prefere defensor
         if (this.min >= 65 && diff < 0 && ['ATA', 'SA', 'PD', 'PE', 'MEI'].includes(p.pos)) v += 2;
         if (this.min >= 70 && diff > 0 && ['ZAG', 'VOL', 'LD', 'LE'].includes(p.pos)) v += 1.5;
@@ -343,10 +349,61 @@ export class LiveMatch {
     else { this.st.ont[L.side]++; out.push(this.push({ t: 'def', side: L.side, p: L.p, gk: L.gk, lance: L.kind, xg: L.xg })); }
     return out;
   }
+  // ---- carreira de jogador ----
+  pcOn() { const pc = this.pc; if (!pc) return false; const s = pc.side; return this.s[s].xi.includes(pc.id) && !this.sent[s].has(pc.id); }
+  pcMoment() {
+    if (!this.pcOn()) return null;
+    const pc = this.pc, s = pc.side, G = this.G, me = G.players[pc.id]; if (!me) return null;
+    const pos = me.pos; const attPos = ['ATA', 'PE', 'PD'].includes(pos), midPos = ['MEI', 'MC'].includes(pos), latPos = ['LD', 'LE'].includes(pos), volPos = pos === 'VOL', zag = pos === 'ZAG', gk = pos === 'GOL';
+    let pool;
+    if (gk) pool = ['defesa', 'defesa', 'saida', 'cruzdef'];
+    else if (attPos) pool = ['1x1', 'chute', 'chute', 'drible', 'area', 'falta'];
+    else if (midPos) pool = ['chute', 'passe', 'passe', 'drible', 'falta'];
+    else if (latPos) pool = ['cruz', 'drible', 'desarme', 'passe'];
+    else if (volPos) pool = ['desarme', 'passe', 'intercept', 'chute'];
+    else pool = ['desarme', 'intercept', 'cabdef', 'cabof'];
+    const sit = pick(pool);
+    const DEF = ['defesa', 'saida', 'cruzdef', 'desarme', 'intercept', 'cabdef'];
+    const def = DEF.includes(sit);
+    const atk = def ? 1 - s : s; // time que está atacando no lance
+    const xiA = this.s[atk].xi.filter((id) => !this.sent[atk].has(id)); const fA = this.form(atk);
+    const xiD = this.s[1 - atk].xi.filter((id) => !this.sent[1 - atk].has(id)); const fD = this.form(1 - atk);
+    const gkD = this.s[1 - atk].xi.find((id, i) => fD[i]?.[0] === 'GOL');
+    const ng = (side, ids) => ids.filter((id) => this.form(side)[this.s[side].xi.indexOf(id)]?.[0] !== 'GOL');
+    const attA = ng(atk, xiA).sort((a, b) => (G.players[b]?.ovr || 0) - (G.players[a]?.ovr || 0)); const opp = def ? attA[Math.floor(rnd() * Math.min(4, attA.length))] : ng(1 - atk, xiD)[Math.floor(rnd() * Math.max(1, ng(1 - atk, xiD).length))];
+    const mates = xiA.filter((id) => id !== pc.id && this.s[atk].xi.indexOf(id) >= 0 && fA[this.s[atk].xi.indexOf(id)]?.[0] !== 'GOL').sort((a, b) => (G.players[b]?.ovr || 0) - (G.players[a]?.ovr || 0)).slice(0, 3);
+    const acts = { '1x1': ['chutar', 'driblar', 'tocar'], chute: ['chutar', 'tocar', 'driblar'], drible: ['driblar', 'tocar', 'chutar'], area: ['chutar', 'cabecear', 'tocar'], falta: ['chutar', 'cruzar'], passe: ['tocar', 'lancar', 'chutar'], cruz: ['cruzar', 'driblar', 'tocar'],
+      cabof: ['cabecear', 'tocar'], desarme: ['desarmar', 'cobrir', 'falta'], intercept: ['interceptar', 'cobrir'], cabdef: ['cabecear', 'afastar'], defesa: ['canto_e', 'meio', 'canto_d'], saida: ['sair', 'ficar'], cruzdef: ['socar', 'segurar', 'ficar'] }[sit];
+    return { t: 'lance', kind: 'pc', sit, def, side: atk, p: pc.id, opp, gk: def ? pc.id : gkD, mates, acts, q: 0.35, imp: Math.abs(this.score[0] - this.score[1]) <= 1 && this.min >= 70 };
+  }
+  // resultado do lance do seu jogador: r = { ok, act, mate }
+  resolvePc(r) {
+    const L = this.pend; this.pend = null; if (!L) return []; const out = []; const s = L.side; const pcId = L.p;
+    (this.pcLog ||= []).push({ m: this.min, sit: L.sit, act: r.act, ok: !!r.ok, def: L.def });
+    if (!L.def) {
+      this.st.sh[s]++;
+      const pass = ['tocar', 'lancar', 'cruzar'].includes(r.act);
+      if (r.ok) {
+        const mate = r.mate ?? L.mates?.[0];
+        if (pass && mate != null && rnd() < (r.act === 'cruzar' ? 0.55 : 0.62)) { this.score[s]++; this.st.ont[s]++; out.push(this.push({ t: 'gol', side: s, p: mate, as: pcId, xg: 0.45, pcl: 1 })); }
+        else if (pass) { this.st.ont[s]++; out.push(this.push({ t: 'def', side: s, p: mate ?? pcId, gk: L.gk, xg: 0.3, pcl: 1, pcAs: 1 })); }
+        else { this.score[s]++; this.st.ont[s]++; out.push(this.push({ t: 'gol', side: s, p: pcId, as: -1, xg: 0.4, pcl: 1 })); }
+      } else {
+        if (pass) out.push(this.push({ t: 'pcx', side: s, p: pcId, txt: 'A defesa cortou o passe.' }));
+        else if (rnd() < 0.5) { this.st.ont[s]++; out.push(this.push({ t: 'def', side: s, p: pcId, gk: L.gk, xg: 0.3, pcl: 1 })); }
+        else out.push(this.push({ t: 'fora', side: s, p: pcId, xg: 0.25, pcl: 1 }));
+      }
+    } else {
+      // lance defensivo: o adversário ataca (lado s) e você defende
+      if (r.ok) out.push(this.push({ t: L.gk === pcId ? 'def' : 'pcx', side: s, p: L.opp, gk: L.gk, pcDef: 1, txt: 'Desarmou na hora certa!' }));
+      else { this.st.sh[s]++; if (rnd() < 0.6) { this.score[s]++; this.st.ont[s]++; out.push(this.push({ t: 'gol', side: s, p: L.opp, as: -1, xg: 0.5, pcl: 1 })); } else out.push(this.push({ t: 'fora', side: s, p: L.opp, xg: 0.3 })); }
+    }
+    return out;
+  }
   finish(auto) { this.auto = true; if (auto) for (const sd of this.s) sd.user = false; if (this.pend) this.resolveLance(rnd() < (this.pend.q || 0.3)); while (!this.done) this.step(); return this.result(); }
   result() {
     const tot = this.st.pos[0] + this.st.pos[1] || 1;
-    return { en: this.en, hg: this.score[0], ag: this.score[1], ev: this.ev.filter((e) => ['gol', 'am', 'ver', 'les', 'sub'].includes(e.t)), stats: { pos: [Math.round(this.st.pos[0] / tot * 100), 0], sh: this.st.sh, ont: this.st.ont, xg: this.st.xg, pas: this.st.pas, pok: this.st.pok, cor: this.st.cor, fal: this.st.fal }, adv: { netXi: [this.s[0].xi.slice(), this.s[1].xi.slice()], weather: this.weather, pitch: this.pitch, ref: this.ref, heat: this.heat, net: this.net.map((o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 14)), var: this.ev.filter((e) => e.t === 'var' || e.var).map((e) => ({ m: e.m, side: e.side, res: e.res || e.var, why: e.why || '' })) }, played: this.played, xi: [this.s[0].xi, this.s[1].xi] };
+    return { pcLog: this.pcLog || [], xi: [this.xi0?.[0] || this.s[0].xi.slice(), this.xi0?.[1] || this.s[1].xi.slice()], en: this.en, hg: this.score[0], ag: this.score[1], ev: this.ev.filter((e) => ['gol', 'am', 'ver', 'les', 'sub'].includes(e.t)), stats: { pos: [Math.round(this.st.pos[0] / tot * 100), 0], sh: this.st.sh, ont: this.st.ont, xg: this.st.xg, pas: this.st.pas, pok: this.st.pok, cor: this.st.cor, fal: this.st.fal }, adv: { netXi: [this.s[0].xi.slice(), this.s[1].xi.slice()], weather: this.weather, pitch: this.pitch, ref: this.ref, heat: this.heat, net: this.net.map((o) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 14)), var: this.ev.filter((e) => e.t === 'var' || e.var).map((e) => ({ m: e.m, side: e.side, res: e.res || e.var, why: e.why || '' })) }, played: this.played, xi: [this.s[0].xi, this.s[1].xi] };
   }
 }
 

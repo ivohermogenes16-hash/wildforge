@@ -61,7 +61,7 @@ export const NATIONS = {
   HN: { name: 'Honduras', flag: '🇭🇳', c1: '#ffffff', c2: '#00bce4', rep: 60, base: 64, conf: 'NC' },
   HT: { name: 'Haiti', flag: '🇭🇹', c1: '#00209f', c2: '#d21034', rep: 56, base: 62, conf: 'NC' },
 };
-export const CONFS = { SA: { n: 'Eliminatórias Sul-Americanas', spots: 5 }, EU: { n: 'Eliminatórias Europeias', spots: 13 }, AF: { n: 'Eliminatórias Africanas', spots: 5 }, AS: { n: 'Eliminatórias Asiáticas', spots: 5 }, NC: { n: 'Eliminatórias da Concacaf', spots: 4 } };
+export const CONFS = { SA: { n: 'Eliminatórias Sul-Americanas', spots: 7 }, EU: { n: 'Eliminatórias Europeias', spots: 16 }, AF: { n: 'Eliminatórias Africanas', spots: 9 }, AS: { n: 'Eliminatórias Asiáticas', spots: 8 }, NC: { n: 'Eliminatórias da Concacaf', spots: 8 } };
 
 // Nacionalidade real de jogadores estrangeiros dos elencos (o resto usa o país do clube)
 const NATLIST = {

@@ -168,6 +168,54 @@ public class NativeBridge {
         try { Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); act.startActivity(i); } catch (Throwable ignored) {}
     }
 
+    /* 7.0: baixa a versão nova DENTRO do app e abre o instalador certo (sem confundir com o arquivo antigo) */
+    private volatile int updPct = -1;
+    private void updReply(final int pct, final String st) {
+        updPct = pct; if (web == null) return;
+        final String js = "window.onPranchetaUpd&&window.onPranchetaUpd(" + pct + "," + JSONObject.quote(st) + ")";
+        web.post(() -> web.evaluateJavascript(js, null));
+    }
+    @JavascriptInterface
+    public boolean canInstall() {
+        try { return Build.VERSION.SDK_INT < 26 || act.getPackageManager().canRequestPackageInstalls(); } catch (Throwable t) { return true; }
+    }
+    @JavascriptInterface
+    public void allowInstall() {
+        try { Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + act.getPackageName())); i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); act.startActivity(i); } catch (Throwable ignored) {}
+    }
+    @JavascriptInterface
+    public void installUpdate(final String url, final int ver) {
+        new Thread(() -> {
+            java.net.HttpURLConnection c = null;
+            try {
+                File dir = new File(act.getExternalFilesDir(null), "update"); if (!dir.exists()) dir.mkdirs();
+                File[] old = dir.listFiles(); if (old != null) for (File f : old) f.delete();
+                File out = new File(dir, "prancheta-v" + ver + ".apk");
+                String u = url; int hops = 0;
+                while (true) {
+                    c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setRequestProperty("Accept", "application/octet-stream");
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400 && hops++ < 6) { u = c.getHeaderField("Location"); c.disconnect(); continue; }
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    break;
+                }
+                long total = c.getContentLengthLong(); long got = 0; int last = -1;
+                try (java.io.InputStream in = c.getInputStream(); FileOutputStream o = new FileOutputStream(out)) {
+                    byte[] b = new byte[65536]; int n;
+                    while ((n = in.read(b)) > 0) { o.write(b, 0, n); got += n; int pct = total > 0 ? (int) (got * 100 / total) : 0; if (pct != last) { last = pct; updReply(pct, "baixando"); } }
+                }
+                if (total > 0 && got < total) throw new Exception("incompleto");
+                updReply(100, "instalando");
+                Uri apk = androidx.core.content.FileProvider.getUriForFile(act, act.getPackageName() + ".files", out);
+                Intent i = new Intent(Intent.ACTION_VIEW); i.setDataAndType(apk, "application/vnd.android.package-archive");
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                act.startActivity(i);
+            } catch (Throwable t) { updReply(-1, "erro: " + t.getMessage()); }
+            finally { try { if (c != null) c.disconnect(); } catch (Throwable ignored) {} }
+        }).start();
+    }
+
     /* salva um arquivo (pacote exportado) na pasta Downloads */
     @JavascriptInterface
     public String saveFile(String name, String base64, String mime) {

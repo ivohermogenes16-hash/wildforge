@@ -152,8 +152,8 @@ function table() {
 const budOf = (u) => { const t = table().find((x) => x.u === u); return (L.mem[u]?.bud ?? BUD0) + (t ? t.v * PR_W + t.e * PR_D + t.d * PR_L : 0); };
 function payMe() {
   const t = table().find((x) => x.u === me()); if (!t) return; const paid = O.lgPaid[L.code] || 0;
-  if (t.v > paid) { const d = t.v - paid; O.lgPaid[L.code] = t.v; osave(); pfAdd(d * 6, `Vitórias na liga ${L.meta.name}`, true); try { window.PONT?.stat('lgWins', d); window.PONT?.sp(d * 20, 'liga'); window.PEV?.track('liga', d); } catch {} }
-  if (L.meta.st === 'end' && table()[0]?.u === me() && !O.lgPaid[L.code + ':c']) { O.lgPaid[L.code + ':c'] = 1; O.lgw = (O.lgw || 0) + 1; osave(); pfAdd(120, `Campeão da liga ${L.meta.name}!`); setTimeout(() => { grant('ex_liga', 'Campeão de liga!'); grant('tit_campliga'); }, 2400); try { window.PFEED?.(`foi campeão da liga ${L.meta.name}`, 'lg'); window.PONT?.sp(150, 'liga'); } catch {} window.PONLINE_SYNC?.(); }
+  if (t.v > paid) { const d = t.v - paid; O.lgPaid[L.code] = t.v; osave(); pfAdd(d * 3, `Vitórias na liga ${L.meta.name}`, true); try { window.PONT?.stat('lgWins', d); window.PONT?.sp(d * 20, 'liga'); window.PEV?.track('liga', d); } catch {} }
+  if (L.meta.st === 'end' && table()[0]?.u === me() && !O.lgPaid[L.code + ':c']) { O.lgPaid[L.code + ':c'] = 1; O.lgw = (O.lgw || 0) + 1; osave(); pfAdd(60, `Campeão da liga ${L.meta.name}!`); setTimeout(() => { grant('ex_liga', 'Campeão de liga!'); grant('tit_campliga'); }, 2400); try { window.PFEED?.(`foi campeão da liga ${L.meta.name}`, 'lg'); window.PONT?.sp(150, 'liga'); } catch {} window.PONLINE_SYNC?.(); }
 }
 
 // ---------- tela da liga ----------

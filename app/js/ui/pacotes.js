@@ -2,12 +2,18 @@
 import { esc } from '../util.js';
 import { S, H, render, toast, openSheet, closeSheet, replaceSheet, save, PAGES, PAGES_T, PAGES_BACK } from './app.js';
 import { crest } from './art.js';
-import { setImage, fileToDataUrl, IMG } from '../store.js';
+import { setImage, fileToDataUrl, IMG, loadGame } from '../store.js';
 import { LEAGUES, COUNTRIES, CLUBS } from '../data/leagues.js';
 let PKW = null;
 function GG() { if (S.G) return S.G; if (!PKW) { const clubs = []; let id = 0; for (const L of LEAGUES) for (const r of CLUBS[L.id]) clubs.push({ id: id++, key: r[0], name: r[0], short: r[1], city: r[2], c1: r[3], c2: r[4], rep: r[5], league: L.id }); PKW = { clubs, players: [] }; } return PKW; }
 const rerender = () => { if (S.G) render(); else replaceSheet(PAGES.pacotes()); };
 H.tpack = () => openSheet(PAGES.pacotes());
+// 7.0: o editor completo também abre pela tela inicial (carrega a carreira atual)
+H.tpackedit = async () => {
+  if (!S.G) { let g = null; try { g = await loadGame(); } catch {} if (!g) { toast('Crie ou abra uma carreira primeiro: o editor muda os clubes do seu save.', 3200); return; } closeSheet(true); await H.loadsave(); }
+  else closeSheet(true);
+  if (!S.G || S.G.pc) return; S.page = 'editor'; render();
+};
 import { unzip, crestIndex } from './editor.js';
 
 const PKEY = 'prancheta.packs';
@@ -100,11 +106,12 @@ PAGES.pacotes = () => {
     <h3 style="margin-top:12px">Instalados neste aparelho</h3><div class="list">${list.length ? list.map((p, i) => `<div class="li sm"><span class="grow ell"><b>${esc(p.name)}</b> <span class="xs mut">${new Date(p.at).toLocaleDateString('pt-BR')} · ${p.crests} escudos${p.players ? ` · ${p.players} jogadores` : ''}</span></span><button class="btn sm ghost" data-a="packdel" data-v="${i}">✕</button></div>`).join('') : '<div class="mut sm">Nenhum pacote ainda.</div>'}</div></div>
   <div class="card"><h3>🪄 Assistente de escudos</h3><p class="xs mut">Vai clube por clube: abre a busca da imagem, você salva no celular e escolhe aqui. Rápido e sem precisar de computador.</p><button class="btn pri blk" data-a="crestwiz" data-v="BRA">Começar pelo Brasileirão</button><button class="btn blk" style="margin-top:6px" data-a="crestwiz">Escolher outra liga</button>
     <h3 style="margin-top:12px">💾 Exportar pacote</h3><p class="xs mut">Gera um arquivo com todos os escudos, nomes, cores e jogadores que você editou, para guardar ou mandar para um amigo instalar.</p><button class="btn blk" data-a="packexport">Exportar meu pacote</button>
-    <button class="btn sm ghost blk" style="margin-top:6px" data-a="go" data-v="editor">Abrir o editor completo ›</button></div></div>`;
+    <button class="btn sm ghost blk" style="margin-top:6px" data-a="tpackedit">Abrir o editor completo ›</button></div></div>`;
 };
 
 // ---------- atualização obrigatória (APK) ----------
 const APK_URL = 'https://github.com/lumbragames/prancheta/releases/latest/download/prancheta.apk';
+let UPD_URL = '';
 const REL_API = 'https://api.github.com/repos/ivohermogenes16-hash/wildforge/releases/tags/prancheta-apk';
 export async function checkUpdate() {
   const N = window.PranchetaNative; if (!N?.versionCode) return false;
@@ -113,6 +120,8 @@ export async function checkUpdate() {
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 6000);
     const r = await fetch(REL_API, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(to); if (!r.ok) return false;
     const j = await r.json(); const m = /vers[aã]o\s*(\d+)/i.exec(j.name || '') || /(\d+)/.exec(j.name || ''); const remote = m ? +m[1] : 0;
+    // 7.0: baixa do MESMO lugar onde conferiu a versão
+    const asset = (j.assets || []).find((a) => /\.apk$/i.test(a.name || '')); UPD_URL = asset?.browser_download_url || APK_URL;
     if (remote > local) { showUpdate(local, remote); return true; }
   } catch {}
   return false;
@@ -121,9 +130,19 @@ function showUpdate(local, remote) {
   if (document.getElementById('upd')) return;
   const el = document.createElement('div'); el.id = 'upd'; el.className = 'upd';
   el.innerHTML = `<div class="upd-box"><div class="upd-ic">⬇️</div><div class="logo big">PRAN<span>CHETA</span></div><h2>Nova atualização disponível</h2><p>Para continuar jogando, instale a versão nova. <b>Sua carreira continua salva.</b></p><div class="xs mut">Você tem a versão 1.${local} · nova versão 1.${remote}</div>
-  <button class="btn pri big blk" id="updgo">Atualizar o jogo</button><div class="xs mut upd-help">Depois de baixar, toque no arquivo <b>prancheta.apk</b> e escolha <b>Atualizar</b>. Se o celular pedir, permita instalar apps desta fonte.</div><button class="btn ghost sm" id="updre">Já atualizei — verificar de novo</button></div>`;
+  <button class="btn pri big blk" id="updgo">Atualizar o jogo</button><div class="xs mut upd-help">O jogo baixa a versão nova e abre o instalador sozinho: é só tocar em <b>Atualizar</b>. Se o celular pedir, permita instalar apps do Prancheta.</div><button class="btn ghost sm" id="updre">Já atualizei — verificar de novo</button></div>`;
   document.body.appendChild(el);
-  el.querySelector('#updgo').onclick = () => { const N = window.PranchetaNative; if (N?.openUrl) N.openUrl(APK_URL); else window.open(APK_URL, '_blank'); };
+  el.querySelector('#updgo').onclick = () => {
+    const N = window.PranchetaNative; const url = UPD_URL || APK_URL;
+    if (N?.installUpdate) {
+      if (N.canInstall && !N.canInstall()) { toast('Permita instalar apps do Prancheta e toque em Atualizar de novo.', 4000); N.allowInstall?.(); return; }
+      const b = el.querySelector('#updgo'); b.disabled = true; b.textContent = 'Baixando… 0%';
+      window.onPranchetaUpd = (pct, st) => { if (pct < 0) { b.disabled = false; b.textContent = 'Tentar de novo'; toast('Não deu para baixar: confira a internet.', 3500); return; } b.textContent = st === 'instalando' ? 'Abrindo o instalador…' : `Baixando… ${pct}%`; const pb = el.querySelector('.upd-pb i'); if (pb) pb.style.width = pct + '%'; if (st === 'instalando') setTimeout(() => { b.disabled = false; b.textContent = 'Instalar de novo'; }, 4000); };
+      if (!el.querySelector('.upd-pb')) b.insertAdjacentHTML('afterend', '<div class="upd-pb"><i></i></div>');
+      N.installUpdate(url, remote); return;
+    }
+    if (N?.openUrl) N.openUrl(url); else window.open(url, '_blank');
+  };
   el.querySelector('#updre').onclick = async () => { el.remove(); const again = await checkUpdate(); if (!again) toast('Tudo certo, você está na versão mais nova!'); };
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });

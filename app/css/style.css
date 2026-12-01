@@ -1506,3 +1506,36 @@ textarea.need { border-color: #ff5a5f !important; box-shadow: 0 0 0 3px #ff5a5f3
 .live-badge { font-style: normal; display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 7px; border-radius: 6px; background: #ff3b3b; color: #fff; font: 900 9px system-ui; letter-spacing: 1px; vertical-align: 4px; text-shadow: none; } .live-badge .live-dot { width: 6px; height: 6px; background: #fff; }
 
 .F-ex_pioneiro .avx-ring { background: conic-gradient(#00e5ff, #2fe08a, #f4c542, #ff4dd8, #00e5ff); animation: frSpin 4s linear infinite; box-shadow: 0 0 0 calc(var(--s) * .03) #fff, 0 0 calc(var(--s) * .28) #00e5ff88; } .F-ex_pioneiro .fd-rib { background: linear-gradient(90deg, #00b8d4, #2fe08a, #00b8d4); color: #032; }
+
+/* 7.0 — faixas brilhantes */
+.ban::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ban-noite::before { background: radial-gradient(ellipse 40% 90% at 18% -10%, #fffbe6aa, transparent 60%), radial-gradient(ellipse 40% 90% at 82% -10%, #fffbe6aa, transparent 60%), linear-gradient(180deg, #071228, #0a2a1c 65%, #14653a); }
+.ban-noite::after { background: linear-gradient(100deg, transparent 40%, #ffffff33 50%, transparent 60%); background-size: 250% 100%; animation: banSheen 4.5s ease-in-out infinite; }
+.ban-torcida::before { opacity: .8; background: repeating-linear-gradient(100deg, #e63946 0 22px, #fff 22px 28px, #1faa59 28px 50px, #fff 50px 56px, #ffd166 56px 70px, #fff 70px 76px); background-size: 152px 100%; filter: saturate(1.2); }
+.ban-torcida::after { background: linear-gradient(180deg, transparent 50%, #0008); }
+.ban-papel::before { background: radial-gradient(circle at 20% 30%, #ff4d6d55, transparent 40%), radial-gradient(circle at 80% 60%, #4cc9f055, transparent 40%), linear-gradient(120deg, #2a1060, #0b2a20); }
+.ban-chuva::before { background: radial-gradient(ellipse at 70% -30%, #9fd3ff55, transparent 55%), linear-gradient(180deg, #0e1f3a, #071018); }
+.ban-fogos::before { background: radial-gradient(circle at 15% 20%, #ff9f1c66, transparent 30%), radial-gradient(circle at 85% 25%, #c77dff66, transparent 30%), linear-gradient(180deg, #080625, #1d0f3b); }
+.ban-ouro::after, .ban-prata::after, .ban-platina::after, .ban-diamante::after, .ban-rubi::after, .ban-esmeralda::after, .ban-safira::after, .ban-holo::after { background: linear-gradient(100deg, transparent 38%, #ffffffaa 48%, #ffffff 50%, #ffffffaa 52%, transparent 62%); background-size: 300% 100%; mix-blend-mode: overlay; animation: banSheen 3.2s ease-in-out infinite; }
+@keyframes banSheen { 0% { background-position: 150% 0; } 60%, 100% { background-position: -150% 0; } }
+.ban-prata::before { background: linear-gradient(110deg, #3d4650, #c9d2dc 22%, #ffffff 30%, #8d98a5 45%, #4a5561 70%, #dfe6ee); background-size: 220% 100%; animation: banGold 6s linear infinite; }
+.ban-platina::before { background: linear-gradient(110deg, #2c3440, #e8eef6 18%, #ffffff 26%, #a9c3e6 38%, #f2f6ff 52%, #5d6b80 70%, #dfe9ff); background-size: 220% 100%; animation: banGold 5s linear infinite; }
+.ban-rubi::before { background: conic-gradient(from 200deg at 30% 50%, #3d0010, #ff2e55, #8a0022, #ff7a93, #520012, #ff2e55, #3d0010); filter: saturate(1.2); animation: banTurn 8s linear infinite; }
+.ban-esmeralda::before { background: conic-gradient(from 200deg at 30% 50%, #00281a, #19e38a, #036b40, #8affc8, #003b25, #19e38a, #00281a); animation: banTurn 8s linear infinite; }
+.ban-safira::before { background: conic-gradient(from 200deg at 30% 50%, #02123d, #2e7dff, #0a2f8a, #8ec0ff, #041a55, #2e7dff, #02123d); animation: banTurn 8s linear infinite; }
+@keyframes banTurn { 50% { filter: brightness(1.25) saturate(1.3); } }
+.ban-diamante::before { background: linear-gradient(135deg, #0b2a4a 0%, #5fd3ff 18%, #e9fbff 24%, #7fb6ff 32%, #1b4f8f 45%, #c6f3ff 58%, #ffffff 62%, #69c7ff 70%, #0e3460 100%); background-size: 200% 200%; animation: banDia 6s ease-in-out infinite alternate; }
+.ban-diamante { box-shadow: inset 0 0 0 1px #b9ecff88, 0 0 12px #5fd3ff55; }
+@keyframes banDia { to { background-position: 100% 100%; } }
+.ban-holo::before { background: linear-gradient(115deg, #ff6ad5, #c774e8, #ad8cff, #8795e8, #94d0ff, #7dffc0, #ffe66d, #ff6ad5); background-size: 400% 100%; animation: banGold 6s linear infinite; filter: saturate(1.1) brightness(1.05); }
+.ban-holo { box-shadow: 0 0 12px #c774e866; }
+.ban-neon::before { background: linear-gradient(180deg, #07021a, #12052e); }
+.ban-neon::after { background: linear-gradient(90deg, transparent, #ff2bd6 20%, transparent 21%, transparent 79%, #00f0ff 80%, transparent), linear-gradient(0deg, transparent 47%, #ff2bd6aa 49%, #00f0ffaa 51%, transparent 53%); filter: blur(.5px) drop-shadow(0 0 6px #ff2bd6); animation: banNeon 1.8s ease-in-out infinite; }
+@keyframes banNeon { 50% { opacity: .45; } }
+.ban-lava::before { background: radial-gradient(circle at 20% 80%, #ffb703, transparent 35%), radial-gradient(circle at 70% 90%, #ff4800, transparent 40%), radial-gradient(circle at 50% 20%, #8b0000, transparent 50%), linear-gradient(180deg, #1a0300, #4a0a00); background-size: 160% 160%; animation: banDia 5s ease-in-out infinite alternate; }
+.ban-aurora::before { background: radial-gradient(ellipse 60% 120% at 20% 120%, #2fe08a99, transparent 60%), radial-gradient(ellipse 60% 120% at 60% 120%, #4cc9f099, transparent 60%), radial-gradient(ellipse 50% 100% at 90% 120%, #b36bff99, transparent 60%), linear-gradient(180deg, #02061a, #051a2a); background-size: 180% 100%; animation: banAur 7s ease-in-out infinite alternate; }
+@keyframes banAur { to { background-position: 100% 0; filter: hue-rotate(25deg) brightness(1.15); } }
+.ban-galaxia::before { background: radial-gradient(1px 1px at 12% 30%, #fff, transparent), radial-gradient(1px 1px at 34% 70%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 22%, #fff, transparent), radial-gradient(1px 1px at 76% 64%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 34%, #fff, transparent), radial-gradient(ellipse 50% 80% at 40% 50%, #7b2cbf88, transparent 70%), radial-gradient(ellipse 40% 70% at 75% 40%, #3a86ff77, transparent 70%), linear-gradient(120deg, #05010f, #120428); animation: banTurn 6s ease-in-out infinite; }
+.ban-galaxia::after { background: radial-gradient(1.5px 1.5px at 22% 55%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 40%, #fff, transparent), radial-gradient(2px 2px at 84% 75%, #fff, transparent); animation: banNeon 2.4s ease-in-out infinite; }
+.ban-fx, .ban-fw, .ban-rain, .ban-bolt { z-index: 0 !important; }
+.flg{display:inline-block;border-radius:2px;overflow:hidden;flex:none;vertical-align:-2px;box-shadow:0 0 0 .5px rgba(0,0,0,.3)}

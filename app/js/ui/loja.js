@@ -58,7 +58,7 @@ const payUrl = () => (RC.pay && RC.pay.on && RC.pay.url ? String(RC.pay.url).rep
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 
 // ---------- bônus diário ----------
-const DAILY = [6, 8, 10, 12, 15, 20, 40]; // 6.3: mais lento de ganhar
+const DAILY = [3, 4, 5, 6, 8, 10, 20]; // 7.0: ainda mais lento (Pranfixa vale mais)
 const dMul = () => (isVip() ? 2 : 1) * (Math.max(1, Math.min(3, +(window.PEV?.active?.()?.bonus?.daily) || 1)));
 export function dailyReady() { return W.day !== today(); }
 export function dailyCheck() { if (dailyReady()) setTimeout(() => { if (!document.querySelector('.modal-bg')) openSheet(dailyHtml()); }, 1400); }
@@ -77,7 +77,7 @@ H.pfdaily = () => {
 };
 
 // ---------- anúncio com recompensa (AdMob, só no app) ----------
-const AD_PF = 15;
+const AD_PF = 8;
 const adLimit = () => (isVip() ? 8 : 5);
 export function adsLeft() { if (W.adD !== today()) { W.adD = today(); W.adN = 0; } return Math.max(0, adLimit() - (W.adN || 0)); }
 export const adOk = () => !!window.PranchetaNative?.showAd && (RC.ads ? RC.ads.on !== false : true);
@@ -132,7 +132,7 @@ export const scoutOn = () => !!(S.G && S.G._pfScout === S.G.year);
 
 // ---------- pacotes do Pix ----------
 export const PACKS = [
-  { id: 'p100', pf: 100, brl: 4.9 }, { id: 'p330', pf: 330, brl: 12.9, tag: '+10%' }, { id: 'p800', pf: 800, brl: 24.9, tag: '+20%' }, { id: 'p1900', pf: 1900, brl: 49.9, tag: 'Melhor valor' },
+  { id: 'p100', pf: 300, brl: 4.9 }, { id: 'p330', pf: 850, brl: 12.9, tag: '+10%' }, { id: 'p800', pf: 1800, brl: 24.9, tag: '+20%' }, { id: 'p1900', pf: 4000, brl: 49.9, tag: 'Melhor valor' },
 ];
 export const KITS = [
   { id: 'kit_ouro', n: 'Kit Ouro', brl: 24.9, pf: 300, items: ['fr_ouro', 'em_aguia'] },
@@ -269,7 +269,7 @@ async function checkPay(id) {
     if (j.status === 'approved' && !W.claimed.includes(id)) {
       W.claimed.push(id); W.pend = (W.pend || []).filter((p) => p.id !== id); wsave();
       closeSheet(true);
-      if (j.vip) giveVip(+j.vip || 30); else if (+j.pf) pfAdd(+j.pf, 'Compra no Pix');
+      if (j.vip) giveVip(+j.vip || 30); else { const cp = PACKS.find((p) => p.id === j.pack); const v = cp ? cp.pf : +j.pf; if (v) pfAdd(v, 'Compra no Pix'); }
       const kit = j.pack === PROMO.id ? PROMO : KITS.find((k) => k.id === j.pack); for (const it of (Array.isArray(j.items) ? j.items : kit ? kit.items : [])) grant(it, 'Compra no Pix');
       try { window.LumbraAnalytics?.event('pix_pago', { pack: String(j.pack || ''), v: +j.brl || 0 }); } catch {}
       return true;
@@ -286,11 +286,11 @@ export function careerRewards(G) {
   if (!G || !G.me) return;
   const nt = G.me.titles?.length || 0;
   if (G._pfT == null) { G._pfT = nt; G._pfY = G.year; G._pfUp = G._pfUp || 0; return; }
-  if (nt > G._pfT) { const fresh = G.me.titles.slice(G._pfT); let v = 0; for (const t of fresh) { v += 18 + clamp((t.w || 3) * 4, 0, 70); try { window.PONTITLE?.(t); } catch {} } G._pfT = nt; pfAdd(v, fresh.length > 1 ? `${fresh.length} títulos conquistados` : `Título: ${fresh[0].c}`); setTimeout(() => titleCta(fresh[fresh.length - 1]), 2600); }
+  if (nt > G._pfT) { const fresh = G.me.titles.slice(G._pfT); let v = 0; for (const t of fresh) { v += 10 + clamp((t.w || 3) * 2, 0, 35); try { window.PONTITLE?.(t); } catch {} } G._pfT = nt; pfAdd(v, fresh.length > 1 ? `${fresh.length} títulos conquistados` : `Título: ${fresh[0].c}`); setTimeout(() => titleCta(fresh[fresh.length - 1]), 2600); }
   const st = G.me.stats || {}; if (G._pfV == null) { G._pfV = st.v || 0; G._pfJ = st.j || 0; }
   if ((st.v || 0) > G._pfV) { const d = st.v - G._pfV; G._pfV = st.v; try { for (let i = 0; i < Math.min(d, 5); i++) window.PONTWIN?.(); window.PEV?.track('vit', d); } catch {} }
   if ((st.j || 0) > G._pfJ) { const d = st.j - G._pfJ; G._pfJ = st.j; try { window.PEV?.track('jogos', d); } catch {} }
-  if (G.year > G._pfY) { G._pfY = G.year; pfAdd(12, 'Temporada completa'); }
+  if (G.year > G._pfY) { G._pfY = G.year; pfAdd(6, 'Temporada completa'); }
 }
 window.PPF = { add: pfAdd, spend: pfSpend, bal: pf, vip: isVip, W, frame: () => eq('fr'), watchAd };
 window.PPFCHIP = pfChip; window.PCAREER = careerRewards;
