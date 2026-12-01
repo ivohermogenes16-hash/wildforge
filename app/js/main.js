@@ -72,35 +72,35 @@ async function title() {
   const vI = videoCard() ? 1 : 0; const isPc = !!m?.pc;
   const crestN = nx ? crest({ name: nx.name, key: nx.key, short: nx.short, c1: nx.c1, c2: nx.c2, troph: nx.troph }, 30) : '';
   const crestMe = m && m.club && m.key !== undefined ? crest({ name: m.club, key: m.key, short: m.short, c1: m.c1, c2: m.c2, troph: m.troph }, 30) : '';
-  app.innerHTML = `<div class="lb" style="--kc:${kc}">
-  <div class="lb-bg"><video class="lb-vid" src="img/lobby.mp4" poster="img/lobby.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><i class="lb-grade"></i><i class="lb-flare a"></i><i class="lb-flare b"></i><i class="lb-sheen"></i><div class="lb-dust">${'<i></i>'.repeat(14)}</div></div>
-  <header class="lb-top">
-    <div class="lb-logo"><i>P</i><div>PRAN<span>CHETA</span></div></div><div class="lb-sp"></div>
-    <span id="t2dev"></span>${promoOn() ? '<button class="lb-promo" data-a="tpromo"><b>OFERTA</b> R$ 1,99</button>' : ''}${pfChip()}
-    <button class="lb-ic" data-a="tnews" title="Novidades"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z"/></svg></button>
-    <button class="lb-ic" data-a="tset" title="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
-    <button class="lb-ic" data-a="fs" title="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>${window.PranchetaNative?.googleSignIn ? `<button class="lb-ic ${gLogged() ? 'ok' : ''}" data-a="gconta" title="Conta Google"><b>G</b></button>` : ''}
-    <div class="lb-prof" data-a="tonline" data-v="perfil">${cav({ ...myLook(), n: m?.name || 'T' }, 34)}<div><b>${esc((window.PONNICK?.() || m?.name || 'Técnico'))}</b><small>${m?.rep != null && !m?.legacy ? `REP ${m.rep} · ${m.titles} títulos` : 'Seu perfil'}</small></div></div>
+  app.innerHTML = `<div class="lby" style="--kc:${kc}">
+  <div class="lby-bg"><video class="lby-vid" src="img/lobby.mp4" poster="img/lobby.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><i class="lby-grade"></i><i class="lby-flare a"></i><i class="lby-flare b"></i><i class="lby-sheen"></i><div class="lby-dust">${'<i></i>'.repeat(14)}</div></div>
+  <header class="lby-top">
+    <div class="lby-logo"><i>P</i><div>PRAN<span>CHETA</span></div></div><div class="lby-sp"></div>
+    <span id="t2dev"></span>${promoOn() ? '<button class="lby-promo" data-a="tpromo"><b>OFERTA</b> R$ 1,99</button>' : ''}${pfChip()}
+    <button class="lby-ic" data-a="tnews" title="Novidades"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z"/></svg></button>
+    <button class="lby-ic" data-a="tset" title="Configurações"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+    <button class="lby-ic" data-a="fs" title="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>${window.PranchetaNative?.googleSignIn ? `<button class="lby-ic ${gLogged() ? 'ok' : ''}" data-a="gconta" title="Conta Google"><b>G</b></button>` : ''}
+    <div class="lby-prof" data-a="tonline" data-v="perfil">${cav({ ...myLook(), n: m?.name || 'T' }, 34)}<div><b>${esc((window.PONNICK?.() || m?.name || 'Técnico'))}</b><small>${m?.rep != null && !m?.legacy ? `REP ${m.rep} · ${m.titles} títulos` : 'Seu perfil'}</small></div></div>
   </header>
-  <section class="lb-hero">${m ? `
-    <div class="lb-tag"><i></i>${isPc ? 'CARREIRA DE JOGADOR' : 'SUA CARREIRA'}${m.year ? ` · TEMPORADA ${m.year}` : ''}</div>
-    <div class="lb-club">${crestM ? `<div class="lb-crest">${crestM}</div>` : ''}<div><h1>${esc(isPc ? (m.pcName || m.name) : m.club)}</h1>
-      <div class="lb-chips">${isPc ? `<span>${esc(m.pcPos || '')} · ${m.pcOvr ?? ''}</span><span>${esc(m.club)}</span>` : ''}${m.lg ? `<span>${esc(m.lg)}</span>` : ''}${m.pos ? `<span>${m.pos}º lugar</span>` : ''}${!isPc && m.name ? `<span>Téc. ${esc(m.name)}</span>` : ''}${m.youth ? '<span>Sub-20</span>' : ''}</div></div></div>
-    ${nx ? `<div class="lb-next"><div><small>PRÓXIMO JOGO${nx.comp ? ' · ' + esc(nx.comp).toUpperCase() : ''}</small><div class="lb-mt">${nx.home ? crestMe + `<b>${esc(m.short || m.club)}</b><em>VS</em><b>${esc(nx.short || nx.name)}</b>` + crestN : crestN + `<b>${esc(nx.short || nx.name)}</b><em>VS</em><b>${esc(m.short || m.club)}</b>` + crestMe}</div></div><div class="lb-form">${form.map((r) => `<i class="f${r}">${r}</i>`).join('')}</div></div>` : ''}
-    <div class="lb-cta"><button class="lb-go" data-a="loadsave"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>CONTINUAR</button>
-      <button class="lb-sq" data-a="tslots" title="Carreiras salvas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><button class="lb-sq" data-a="ng" title="Nova carreira"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`
-    : `<div class="lb-tag"><i></i>MANAGER DE FUTEBOL</div><div class="lb-club"><div><h1 class="lb-hello">Do sub-20 ao<br>império do futebol.</h1><div class="lb-chips"><span>Treine</span><span>Compre clubes</span><span>Jogue online</span></div></div></div>
-    <div class="lb-cta"><button class="lb-go" data-a="ng"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z"/></svg>COMEÇAR</button><button class="lb-sq" data-a="tslots" title="Carreiras salvas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div>`}
+  <section class="lby-hero">${m ? `
+    <div class="lby-tag"><i></i>${isPc ? 'CARREIRA DE JOGADOR' : 'SUA CARREIRA'}${m.year ? ` · TEMPORADA ${m.year}` : ''}</div>
+    <div class="lby-club">${crestM ? `<div class="lby-crest">${crestM}</div>` : ''}<div><h1>${esc(isPc ? (m.pcName || m.name) : m.club)}</h1>
+      <div class="lby-chips">${isPc ? `<span>${esc(m.pcPos || '')} · ${m.pcOvr ?? ''}</span><span>${esc(m.club)}</span>` : ''}${m.lg ? `<span>${esc(m.lg)}</span>` : ''}${m.pos ? `<span>${m.pos}º lugar</span>` : ''}${!isPc && m.name ? `<span>Téc. ${esc(m.name)}</span>` : ''}${m.youth ? '<span>Sub-20</span>' : ''}</div></div></div>
+    ${nx ? `<div class="lby-next"><div><small>PRÓXIMO JOGO${nx.comp ? ' · ' + esc(nx.comp).toUpperCase() : ''}</small><div class="lby-mt">${nx.home ? crestMe + `<b>${esc(m.short || m.club)}</b><em>VS</em><b>${esc(nx.short || nx.name)}</b>` + crestN : crestN + `<b>${esc(nx.short || nx.name)}</b><em>VS</em><b>${esc(m.short || m.club)}</b>` + crestMe}</div></div><div class="lby-form">${form.map((r) => `<i class="f${r}">${r}</i>`).join('')}</div></div>` : ''}
+    <div class="lby-cta"><button class="lby-go" data-a="loadsave"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>CONTINUAR</button>
+      <button class="lby-sq" data-a="tslots" title="Carreiras salvas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><button class="lby-sq" data-a="ng" title="Nova carreira"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`
+    : `<div class="lby-tag"><i></i>MANAGER DE FUTEBOL</div><div class="lby-club"><div><h1 class="lby-hello">Do sub-20 ao<br>império do futebol.</h1><div class="lby-chips"><span>Treine</span><span>Compre clubes</span><span>Jogue online</span></div></div></div>
+    <div class="lby-cta"><button class="lby-go" data-a="ng"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z"/></svg>COMEÇAR</button><button class="lby-sq" data-a="tslots" title="Carreiras salvas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div>`}
   </section>
-  <section class="lb-cards">
-    <button class="lb-card on" data-a="tonline"><span class="lb-art">${LBART.on}</span><em class="lb-lab live">● AO VIVO</em><b>ONLINE</b><small id="rclive">Ranking e liga com amigos</small></button>
-    <button class="lb-card ch big" data-a="tonline" data-v="desafio"><span class="lb-art">${LBART.ch}</span>${ch ? `<em class="lb-lab">TERMINA EM ${chD}</em>` : ''}<b>DESAFIO DA SEMANA</b><small>${ch ? (ch.nick && ch.best ? `Seu recorde: ${ch.best}` : 'Um clube, cinco jogos') : 'Um clube, cinco jogos'}</small><div class="lb-bar"><i style="width:${ch ? Math.round(100 - chLeft / 6048e3) : 30}%"></i></div></button>
-    <button class="lb-card sh" data-a="tloja"><span class="lb-art">${LBART.sh}</span>${shopIsNew() ? '<em class="lb-lab">NOVO</em>' : ''}<b>LOJA</b><small>Molduras, emblemas e banners</small></button>
-    <button class="lb-card pl" data-a="pcnew"><span class="lb-art">${LBART.pl}</span><em class="lb-lab">NOVO MODO</em><b>CARREIRA DE JOGADOR</b><small>Crie sua lenda aos 16 anos</small></button>
+  <section class="lby-cards">
+    <button class="lby-card on" data-a="tonline"><span class="lby-art">${LBART.on}</span><em class="lby-lab live">● AO VIVO</em><b>ONLINE</b><small id="rclive">Ranking e liga com amigos</small></button>
+    <button class="lby-card ch big" data-a="tonline" data-v="desafio"><span class="lby-art">${LBART.ch}</span>${ch ? `<em class="lby-lab">TERMINA EM ${chD}</em>` : ''}<b>DESAFIO DA SEMANA</b><small>${ch ? (ch.nick && ch.best ? `Seu recorde: ${ch.best}` : 'Um clube, cinco jogos') : 'Um clube, cinco jogos'}</small><div class="lby-bar"><i style="width:${ch ? Math.round(100 - chLeft / 6048e3) : 30}%"></i></div></button>
+    <button class="lby-card sh" data-a="tloja"><span class="lby-art">${LBART.sh}</span>${shopIsNew() ? '<em class="lby-lab">NOVO</em>' : ''}<b>LOJA</b><small>Molduras, emblemas e banners</small></button>
+    <button class="lby-card pl" data-a="pcnew"><span class="lby-art">${LBART.pl}</span><em class="lby-lab">NOVO MODO</em><b>CARREIRA DE JOGADOR</b><small>Crie sua lenda aos 16 anos</small></button>
   </section>
-  <footer class="lb-foot">${window.PEV?.active?.() ? `<div class="lb-ev">${window.PEV.card()}</div>` : ''}${vI ? '<button data-a="vidopen" class="lb-vbtn">▶ Vídeo da atualização</button>' : ''}<button data-a="tcomu">● Comunidade</button><button data-a="tpack">Pacotes</button><button data-a="thelp">Ajuda</button><span>Lumbra Games · 7.0${build}</span></footer>
+  <footer class="lby-foot">${window.PEV?.active?.() ? `<div class="lby-ev">${window.PEV.card()}</div>` : ''}${vI ? '<button data-a="vidopen" class="lby-vbtn">▶ Vídeo da atualização</button>' : ''}<button data-a="tcomu">● Comunidade</button><button data-a="tpack">Pacotes</button><button data-a="thelp">Ajuda</button><span>Lumbra Games · 7.0${build}</span></footer>
   </div>`;
-  try { const v = app.querySelector('.lb-vid'); v.muted = true; const pl = v.play(); pl?.catch?.(() => { v.classList.add('still'); }); v.addEventListener('error', () => v.classList.add('still')); } catch {}
+  try { const v = app.querySelector('.lby-vid'); v.muted = true; const pl = v.play(); pl?.catch?.(() => { v.classList.add('still'); }); v.addEventListener('error', () => v.classList.add('still')); } catch {}
   devChip(); try { window.LumbraAnalytics?.onRemote(() => devChip()); } catch {}
   if (!localStorage.getItem('prancheta.intro61')) { setTimeout(intro, 3700); } else { firstCommunity(); dailyCheck(); }
   setTimeout(contaPrompt, 3500); setTimeout(promoPop, 4300);
