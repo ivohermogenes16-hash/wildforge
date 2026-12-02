@@ -119,6 +119,7 @@ function fixText(node) {
   const tag = par.nodeName;
   if (tag === 'OPTION' || tag === 'TEXTAREA' || tag === 'TITLE' || tag === 'SCRIPT' || tag === 'STYLE' || tag === 'OPTGROUP') { node.nodeValue = t.replace(RX, '').replace(/^\s+/, ''); return; }
   RX.lastIndex = 0; const html = t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(RX, (m) => toHTML(m));
+  if (!RX.test(t)) return; RX.lastIndex = 0; // nada para trocar: evita loop infinito do observador
   const tpl = document.createElement('template'); tpl.innerHTML = html; par.replaceChild(tpl.content, node);
 }
 function scan(root) {

@@ -295,6 +295,7 @@ export class LiveMatch {
     sd.xi.forEach((id, j) => {
       const p = G.players[id]; if (!p || this.sent[i].has(id)) return; const slot = form[j][0];
       if (slot === 'GOL' && !injd.has(id)) return;
+      if (this.xi0 && !this.xi0[i].includes(id) && !injd.has(id)) return; // quem entrou no jogo não sai de novo (só por lesão)
       const live = this.en[id] ?? p.fit;
       let need = 0, why = '';
       if (injd.has(id)) { need = 100; why = 'lesionado'; }
