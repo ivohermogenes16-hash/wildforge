@@ -614,7 +614,8 @@ main.enter { animation: pageIn .28s cubic-bezier(.2,.9,.3,1); } @keyframes pageI
 /* pacotes e assistente */
 .cw-step { background: var(--card2); border-radius: 14px; padding: 12px; } .cw-ol { margin: 10px 0 10px 18px; font-size: 13px; color: var(--mut); } .cw-ol li { margin-bottom: 4px; }
 /* atualização obrigatória */
-.upd { position: fixed; inset: 0; z-index: 99; background: radial-gradient(circle at 50% 20%, #12301f, #05080a 70%); display: grid; place-items: center; padding: 18px; }
+.upd { position: fixed; inset: 0; z-index: 100000; background: radial-gradient(circle at 50% 20%, #12301f, #05080a 70%); display: flex; flex-direction: column; padding: 18px; overflow-y: auto; -webkit-overflow-scrolling: touch; } .upd-box { margin: auto; }
+@media (max-height: 520px) { .upd { padding: 10px 18px; } .upd-box { gap: 6px; } .upd-ic { font-size: 30px; } .upd-box .logo.big { font-size: 34px; } .upd-box h2 { font-size: 17px; margin: 0; } .upd-box p { margin: 0; font-size: 13px; } }
 .upd-box { max-width: 460px; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; } .upd-ic { font-size: 54px; animation: bob 1.6s ease-in-out infinite; } .upd-box p { color: var(--mut); } .upd-help { margin-top: 2px; }
 /* chaveamento */
 .bracket { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 10px; }
