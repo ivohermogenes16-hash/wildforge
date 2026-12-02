@@ -184,7 +184,7 @@ function applyMatch(G, f, res) {
   const comp = G.comps[f.c];
   if (f.ko >= 0 && f.hg === f.ag) f.pen = res.pen || penalties();
   if (f.c === 'U17') for (const s of [0, 1]) for (const id of (res.played?.[s] || [])) { const p = G.players[id]; if (p) p.j17 = (p.j17 || 0) + 1; }
-  f.ev = res.ev.filter((e) => e.t === 'gol' || e.t === 'ver').map((e) => [e.m, e.t === 'gol' ? 0 : 1, e.side, e.p]);
+  f.ev = res.ev.filter((e) => e.t === 'gol' || e.t === 'ver').map((e) => e.t === 'gol' && e.as >= 0 ? [e.m, 0, e.side, e.p, e.as] : [e.m, e.t === 'gol' ? 0 : 1, e.side, e.p]);
   recordResult(G, f);
   const clubs = [G.clubs[f.h], G.clubs[f.a]];
   const youth = f.c === 'U20' || f.c === 'U17';

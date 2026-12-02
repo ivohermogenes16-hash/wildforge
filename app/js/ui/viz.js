@@ -111,6 +111,7 @@ export class MatchViz {
       v += back ? (tx < cx - 4 ? 6 : -10) : fwd ? (tx - cx) * 0.6 : (tx - cx > -15 ? 2 : -4);
       if (this.form(s)[i][0] === 'GOL') v -= cx > 30 ? 40 : 6;
       if (prefer === i) v += 50;
+      if (this.m.pc && s === this.m.pc.side && this.pid(s, i) === this.m.pc.id) v += 7; // modo jogador: o time procura você
       // passe bloqueado por adversário perto da linha
       for (const op of this.ents[1 - s]) { const t = ((op.x - c.x) * (e.x - c.x) + (op.y - c.y) * (e.y - c.y)) / (d * d); if (t > 0.1 && t < 0.9) { const px = c.x + (e.x - c.x) * t, py = c.y + (e.y - c.y) * t; if (Math.hypot(op.x - px, op.y - py) < 1.6) v -= 12; } }
       if (v > bv) { bv = v; best = i; }

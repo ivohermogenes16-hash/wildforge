@@ -164,7 +164,7 @@ export function afterMatch(G, f, res) {
   const played = f.notas && f.notas[pc.id] != null;
   const ev = res?.ev || [];
   const g = (f.ev || []).filter((e) => e[1] === 0 && e[3] === pc.id && e[2] === side).length;
-  const a = ev.filter((e) => e.t === 'gol' && e.as === pc.id).length || (res ? 0 : (played && rnd() < 0.12 * (g ? 0.5 : 1) ? 1 : 0));
+  const a = res ? ev.filter((e) => e.t === 'gol' && e.as === pc.id && e.side === side).length : played ? (f.ev || []).filter((e) => e[1] === 0 && e[2] === side && e[4] === pc.id && e[3] !== pc.id).length : 0; // assistência só existe se um companheiro fez o gol
   const log = res?.pcLog || [];
   let nota = played ? f.notas[pc.id] : null;
   const started = res ? (res.xi?.[side] || []).includes(pc.id) : played && pc._xi !== false;

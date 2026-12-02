@@ -143,10 +143,10 @@ export function lambdas(Rh, Ra, neutral) {
 
 const GW = { ATA: 2.8, PE: 2.3, PD: 2.3, MEI: 1.9, MC: 1.1, VOL: 0.5, LD: 0.45, LE: 0.45, ZAG: 0.55, GOL: 0.005 };
 const AW = { ATA: 1.8, PE: 2.8, PD: 2.8, MEI: 3.4, MC: 2, VOL: 0.9, LD: 1.5, LE: 1.5, ZAG: 0.4, GOL: 0.05 };
-export function pickScorer(G, xi, form, w = GW, excl = -1) {
+export function pickScorer(G, xi, form, w = GW, excl = -1, pcId = -1) {
   const opts = xi.map((id, i) => ({ id, slot: form[i][0] })).filter((o) => G.players[o.id] && o.id !== excl);
   if (!opts.length) return -1;
-  return weighted(opts, (o) => { const p = G.players[o.id]; const k = w === GW ? (p.pos === 'GOL' ? p.ovr : atOf(p)['Finalização']) : w === AW ? (p.pos === 'GOL' ? p.ovr : atOf(p)['Passe']) : p.ovr; return w[o.slot] * Math.pow(k / 70, 2.4); }).id;
+  return weighted(opts, (o) => { const p = G.players[o.id]; const k = w === GW ? (p.pos === 'GOL' ? p.ovr : atOf(p)['Finalização']) : w === AW ? (p.pos === 'GOL' ? p.ovr : atOf(p)['Passe']) : p.ovr; return w[o.slot] * Math.pow(k / 70, 2.4) * (o.id === pcId ? 1.6 : 1); }).id;
 }
 
 // Simulação rápida (Poisson) para jogos da IA
@@ -155,10 +155,10 @@ export function quickSim(G, f, hc, ac, hxi, axi, opt = {}) {
   const [lh, la] = lambdas(Rh, Ra, opt.neutral);
   const hg = poisson(lh), ag = poisson(la);
   const fh = formOf(hc.tact), fa = formOf(ac.tact);
-  const ev = [];
+  const ev = []; const pcK = G.pc ? G.pc.id : -1;
   const mins = () => ri(1, 90);
-  for (let i = 0; i < hg; i++) { const s = pickScorer(G, hxi, fh); const as = rnd() < 0.72 ? pickScorer(G, hxi, fh, AW, s) : -1; ev.push({ m: mins(), t: 'gol', side: 0, p: s, as }); }
-  for (let i = 0; i < ag; i++) { const s = pickScorer(G, axi, fa); const as = rnd() < 0.72 ? pickScorer(G, axi, fa, AW, s) : -1; ev.push({ m: mins(), t: 'gol', side: 1, p: s, as }); }
+  for (let i = 0; i < hg; i++) { const s = pickScorer(G, hxi, fh, GW, -1, pcK); const as = rnd() < 0.72 ? pickScorer(G, hxi, fh, AW, s, pcK) : -1; ev.push({ m: mins(), t: 'gol', side: 0, p: s, as }); }
+  for (let i = 0; i < ag; i++) { const s = pickScorer(G, axi, fa, GW, -1, pcK); const as = rnd() < 0.72 ? pickScorer(G, axi, fa, AW, s, pcK) : -1; ev.push({ m: mins(), t: 'gol', side: 1, p: s, as }); }
   for (const [side, xi] of [[0, hxi], [1, axi]]) {
     const ny = poisson(1.9); for (let i = 0; i < ny; i++) ev.push({ m: mins(), t: 'am', side, p: pick(xi) });
     if (rnd() < 0.045) ev.push({ m: mins(), t: 'ver', side, p: pick(xi) });
@@ -238,7 +238,8 @@ export class LiveMatch {
     const sd = this.s[own], opp = this.s[1 - own];
     const xi = sd.xi.filter((id) => !this.sent[own].has(id));
     if (rnd() < pChance && xi.length) {
-      const shooter = pickScorer(this.G, sd.xi.filter((id) => !this.sent[own].has(id)), this.form(own).filter((_, i) => !this.sent[own].has(sd.xi[i])));
+      const pcK = this.pc && this.pc.side === own ? this.pc.id : -1;
+      const shooter = pickScorer(this.G, sd.xi.filter((id) => !this.sent[own].has(id)), this.form(own).filter((_, i) => !this.sent[own].has(sd.xi[i])), GW, -1, pcK);
       const gkId = opp.xi.find((id, i) => this.form(1 - own)[i][0] === 'GOL');
       const sp = this.G.players[shooter], gk = this.G.players[gkId];
       const q = conv * clamp(Math.exp(((sp ? sp.ovr : 60) - (gk ? gk.ovr : 60)) / 50), 0.75, 1.2);
@@ -250,7 +251,7 @@ export class LiveMatch {
       const r = rnd();
       if (r < q) {
         this.score[own]++; this.st.ont[own]++;
-        const as = rnd() < 0.7 ? pickScorer(this.G, xi, this.form(own), AW, shooter) : -1;
+        const as = rnd() < 0.7 ? pickScorer(this.G, xi, this.form(own), AW, shooter, pcK) : -1;
         const ge = this.push({ t: 'gol', side: own, p: shooter, as, xg });
         if (rnd() < 0.07) { this.score[own]--; ge.t = 'var'; ge.res = 'anulado'; ge.why = pick(['impedimento', 'falta no início da jogada', 'mão na bola']); }
         else if (rnd() < 0.06) ge.var = 'confirmado';

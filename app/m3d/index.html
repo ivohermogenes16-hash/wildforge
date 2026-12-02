@@ -869,6 +869,7 @@ function choosePass(p) {
     if (o.type !== 'cruz') s += lane < 0.6 ? -30 : lane < 1.8 ? -14 : Math.min(lane, 5) * 1.2;
     if (isOffside(o.q) && o.type !== 'enfiada') s -= Math.random() < 0.9 ? 40 : 0; else if (o.type === 'enfiada' && isOffside(o.q)) s -= Math.random() < 0.85 ? 40 : 0;
     s += open < 2 ? -9 : Math.min(open, 7) * 0.9;
+    if (FOCUS != null && o.q.pid === FOCUS) s += 7;
     if (o.q.gk) s -= 20; if (o.type === 'enfiada') s += 2; if (o.type === 'cruz') s += 9;
     if (p.pos.x * d < -L / 2 + 25 && (t.x - p.pos.x) * d < 0) s -= 6;
     if (s > bs) { bs = s; best = o; } }
@@ -1972,7 +1973,7 @@ loop();
 setTimeout(() => { $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 700); }, 300);
 window.__ready = true;
 // ===== carreira de jogador: câmera focada e anel no seu jogador =====
-let FOCUS = null, FOCUS_ON = true;
+var FOCUS = null, FOCUS_ON = true;
 const fRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 1.05, 40), new THREE.MeshBasicMaterial({ color: 0x2fe08a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
 fRing.rotation.x = -Math.PI / 2; fRing.visible = false; fRing.renderOrder = 5; scene.add(fRing);
 const fArrow = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.6, 3), new THREE.MeshBasicMaterial({ color: 0x2fe08a })); fArrow.rotation.x = Math.PI; fArrow.visible = false; scene.add(fArrow);
