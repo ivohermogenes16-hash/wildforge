@@ -153,7 +153,7 @@ async function introWage(G, p, c) {
   bubble('r', renewing ? `${pk(['Ele está feliz aqui, mas quer ser valorizado.', 'Para renovar, ele quer um reajuste justo.', 'Vamos conversar sobre o futuro dele no clube.'])} Pedimos <b class="gold">${money(B.dem)}/sem.</b>` : `${pk(SAY.agent)} Pedimos <b class="gold">${money(B.dem)}/sem.</b>`);
   if (B.rival) { await sleep(300); bubble('c', `<span class="xs warn">⚔️ O <b>${esc(G.clubs[B.rival.cid].name)}</b> também oferece ${money(B.rival.wage)}/sem. Se você pagar menos que o pedido, ele pode escolher o rival.</span>`); }
   const wl = weeklyWages(G, c.id), wb = wageBudget(G, c);
-  await sleep(200); bubble('c', `<span class="xs mut">Folha: ${money(wl)} / teto ${money(Math.round(wb * 1.15))} por semana.</span>`);
+  await sleep(200); bubble('c', `<span class="xs mut">Folha: ${money(wl)} / teto ${money(Math.round(wb * 1.15))} por semana · ainda cabem <b>${money(Math.max(0, Math.round(wb * 1.15 - wl)))}/sem.</b></span>`);
   B.busy = false; ctlWage();
 }
 function ctlWage() {

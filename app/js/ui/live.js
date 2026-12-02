@@ -374,7 +374,7 @@ function stats() {
   const st = L.m.st; const tot = st.pos[0] + st.pos[1] || 1; const p0 = Math.round(st.pos[0] / tot * 100);
   const side = document.querySelector('.lv-side'); const tab = L.stTab || 'st'; if (side) side.dataset.tab = tab;
   const row = (l, a, b, fmt = (x) => x) => { const t = (+a) + (+b) || 1; return `<div class="fx-st"><div class="fx-st-h"><b>${fmt(a)}</b><span>${l}</span><b>${fmt(b)}</b></div><div class="fx-st-b"><i class="h" style="width:${a / t * 100}%"></i><i class="a" style="width:${b / t * 100}%"></i></div></div>`; };
-  const G = S.G, m = L.m; const hc = G.clubs[L.f.h], ac = G.clubs[L.f.a];
+  const G = S.G, m = L.m; const hc = m.s[0].club || G.clubs[L.f.h], ac = m.s[1].club || G.clubs[L.f.a];
   const tabs = `<div class="fx-tabs">${[['st', 'Estatísticas'], ['lc', 'Lances'], ['en', 'Jogadores']].map(([k, l]) => `<span class="${tab === k ? 'on' : ''}" data-a="lsttab" data-v="${k}">${l}</span>`).join('')}</div>`;
   const head = `<div class="fx-hd"><span>${crest(hc, 20)}<b>${esc(hc.short || hc.name)}</b></span><em>${L.viz.score[0]} – ${L.viz.score[1]}</em><span><b>${esc(ac.short || ac.name)}</b>${crest(ac, 20)}</span></div>`;
   let body = '';
@@ -436,7 +436,8 @@ H.lin = (v) => {
 };
 // ===== trocas rápidas =====
 function qsRefresh() {
-  if (!L || L.m.done || L.m.pc) return; // modo jogador: quem troca é o técnico (IA), nada de pausa const sg = L.m.suggestSubs(L.side, 3); L.qs = sg;
+  if (!L || L.m.done || L.m.pc) return; // modo jogador: quem troca é o técnico (IA), nada de pausa
+  const sg = L.m.suggestSubs(L.side, 3); L.qs = sg;
   const n = document.getElementById('lqsn'); if (n) { n.textContent = sg.length || ''; n.className = sg.length ? 'on' : ''; }
   const urgent = sg.some((x) => x.why === 'lesionado') || (sg.length && [60, 70, 78].includes(L.m.min) && L.qsAt !== L.m.min);
   if (urgent && SET.qsPop !== false) { L.qsAt = L.m.min; qsPop(sg); }
@@ -464,7 +465,7 @@ function endLive() {
   if (el && !el.innerHTML) el.innerHTML = `<button class="btn pri blk" style="margin-top:8px" data-a="lfinish">Ver resumo ›</button>`;
   // 6.2: fim de jogo em destaque no meio da tela (o painel lateral fica escondido no 3D em tela cheia)
   const w = document.getElementById('live'); if (w && !w.querySelector('.lv-endbox')) { const m = L.m; const G = S.G; const b = document.createElement('div'); b.className = 'lv-endbox';
-    b.innerHTML = `<small>FIM DE JOGO</small><div class="lv-endsc"><span>${esc(G.clubs[L.f.h].short || G.clubs[L.f.h].name)}</span><b>${m.score[0]} – ${m.score[1]}</b><span>${esc(G.clubs[L.f.a].short || G.clubs[L.f.a].name)}</span></div><button class="btn pri blk" data-a="lfinish">Ver resumo ›</button>`; w.appendChild(b); }
+    b.innerHTML = `<small>FIM DE JOGO</small><div class="lv-endsc"><span>${esc(m.s[0].club.short || m.s[0].club.name)}</span><b>${m.score[0]} – ${m.score[1]}</b><span>${esc(m.s[1].club.short || m.s[1].club.name)}</span></div><button class="btn pri blk" data-a="lfinish">Ver resumo ›</button>`; w.appendChild(b); }
 }
 H.lfinish = () => {
   const f = L.f, res = L.m.result(), done = L.done; if (L.champ3d && L.m.score[0] !== L.m.score[1]) res._champShown = true;

@@ -97,7 +97,7 @@ export function weeklyWages(G, cid) { return G.players.reduce((s, p) => (p && p.
 export function wageBudget(G, c) {
   const L = G.comps[c.league];
   const tv = L ? L.tv * (0.55 + 0.9 * c.rep / 100) : 50000;
-  return Math.round(((tv + (c.spon || 0)) * 0.85 + Math.max(0, c.money) * 0.08) / 52 + (c.extraWB || 0));
+  return Math.round(((tv + (c.spon || 0)) * 0.85 + Math.max(0, c.money) * 0.3) / 52 + (c.extraWB || 0)); // 7.1: o dinheiro em caixa pesa bem mais no teto
 }
 
 export function doTransfer(G, p, toCid, fee, wage, years) {
