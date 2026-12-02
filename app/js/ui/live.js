@@ -428,12 +428,13 @@ H.lin = (v) => {
 };
 // ===== trocas rápidas =====
 function qsRefresh() {
-  if (!L || L.m.done) return; const sg = L.m.suggestSubs(L.side, 3); L.qs = sg;
+  if (!L || L.m.done || L.m.pc) return; // modo jogador: quem troca é o técnico (IA), nada de pausa const sg = L.m.suggestSubs(L.side, 3); L.qs = sg;
   const n = document.getElementById('lqsn'); if (n) { n.textContent = sg.length || ''; n.className = sg.length ? 'on' : ''; }
   const urgent = sg.some((x) => x.why === 'lesionado') || (sg.length && [60, 70, 78].includes(L.m.min) && L.qsAt !== L.m.min);
   if (urgent && SET.qsPop !== false) { L.qsAt = L.m.min; qsPop(sg); }
 }
 function qsPop(sg) {
+  if (L?.m?.pc) return;
   let el = document.getElementById('lqspop');
   if (!el) { el = document.createElement('div'); el.id = 'lqspop'; el.className = 'qs-pop'; document.getElementById('live')?.appendChild(el); }
   const G = S.G; const nm = (id) => esc(shortName(G.players[id]?.n || '?'));

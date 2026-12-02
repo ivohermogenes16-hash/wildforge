@@ -110,3 +110,10 @@
 .pc-auto{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 8px}.pc-auto span{font-size:11.5px;background:rgba(255,255,255,.06);border-radius:8px;padding:4px 8px}.pc-auto b{color:#7dffc0}
 .pc-chk{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12.5px;margin-top:10px;opacity:.85}.pc-chk input{accent-color:#2fe08a;width:18px;height:18px}
 .pcw-r>svg{margin-top:50px}.pcw-chips .flg{margin-right:4px}
+
+.pcmode [data-a=lqs],.pcmode #lqspop,.pcmode [data-a=lqsheet],.pcmode .qs-pop{display:none!important}
+.pcw-num{display:flex;align-items:center;gap:8px}.pcw-num button{width:44px;height:44px;border-radius:12px;border:1px solid var(--bd);background:rgba(255,255,255,.06);color:#fff;font-size:22px;font-weight:900}
+.pcw-num input{width:90px;height:44px;text-align:center;font-size:24px;font-weight:900;font-style:italic;background:rgba(0,0,0,.35);border:1px solid var(--g);border-radius:12px;color:#fff}
+.pcw-q{margin-bottom:8px}
+.pcw-nats{max-height:150px;overflow-y:auto;padding:2px}
+.pcw-h{display:flex;align-items:center;gap:12px}.pcw-h input{flex:1;accent-color:#2fe08a;height:28px}.pcw-h b{font-size:18px;font-weight:900;font-style:italic;min-width:70px}

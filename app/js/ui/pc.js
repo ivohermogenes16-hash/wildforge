@@ -14,6 +14,8 @@ window.__PERK = PERK_FX; window.__PCPERF = pcPerf; window.__S = S; window.__H = 
 
 const app = () => document.getElementById('app');
 const NATS = ['BR', 'AR', 'UY', 'CO', 'PT', 'ES', 'FR', 'IT', 'DE', 'EN', 'NL'];
+const ALLN = [...new Set(NATS.concat(Object.keys(NATIONS)))].filter((c) => NATIONS[c]);
+const natChips = (w) => { const q = (w.natQ || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return ALLN.filter((c) => !q || (NATIONS[c].name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(q)).map((c) => `<span class="${w.nat === c ? 'on' : ''}" data-a="pcwset" data-v="nat:${c}">${flag(c)} ${esc(NATIONS[c]?.name || c)}</span>`).join('') || '<small class="pc-mut">Nenhum país com esse nome.</small>'; };
 const POSN = { GOL: 'Goleiro', ZAG: 'Zagueiro', LD: 'Lateral dir.', LE: 'Lateral esq.', VOL: 'Volante', MC: 'Meio-campo', MEI: 'Meia', PE: 'Ponta esq.', PD: 'Ponta dir.', ATA: 'Atacante' };
 const flag = (c) => flagSvg(c, 18);
 const fmtM = (v) => money(v);
@@ -38,7 +40,7 @@ function shirt(pc, size = 150) {
 }
 
 // ===================== criação =====================
-H.pcnew = () => { S.pcw = { step: 1, name: '', short: '', nat: 'BR', num: 29, pos: 'ATA', foot: 'dir', h: 'medio', arch: 'velocista', origin: 'zero', diff: 1, lances: 1, view: SET.view3d || '3d' }; wiz(); };
+H.pcnew = () => { S.pcw = { step: 1, name: '', short: '', nat: 'BR', num: 29, pos: 'ATA', foot: 'dir', h: 'medio', hcm: 178, natQ: '', arch: 'velocista', origin: 'zero', diff: 1, lances: 1, view: SET.view3d || '3d' }; wiz(); };
 function wiz() {
   const w = S.pcw; const steps = ['Identidade', 'Estilo de jogo', 'Origem e peneira', 'Configurações'];
   const prevAt = {}; { const A = ARCH[w.arch]; for (const [k] of (w.pos === 'GOL' ? [['ref'], ['pos'], ['mao']] : [['vel'], ['fin'], ['dri']])) prevAt[k] = 55 + (A?.a[k] || 0); }
@@ -46,12 +48,12 @@ function wiz() {
   if (w.step === 1) body = `
     <div class="pcw-f"><label>NOME COMPLETO</label><input id="pcwn" maxlength="24" value="${esc(w.name)}" placeholder="Ex.: Davi Rocha" data-in="pcwname"></div>
     <div class="pcw-f"><label>NOME NA CAMISA</label><input id="pcws" maxlength="12" value="${esc(w.short)}" placeholder="Ex.: ROCHA" data-in="pcwshort" style="text-transform:uppercase"></div>
-    <div class="pcw-f"><label>PAÍS</label><div class="pcw-chips">${NATS.map((c) => `<span class="${w.nat === c ? 'on' : ''}" data-a="pcwset" data-v="nat:${c}">${flag(c)} ${esc(NATIONS[c]?.name || c)}</span>`).join('')}</div></div>
-    <div class="pcw-f"><label>NÚMERO DA CAMISA</label><div class="pcw-chips">${[7, 8, 9, 10, 11, 17, 19, 21, 29, 33].map((n) => `<span class="${w.num === n ? 'on' : ''}" data-a="pcwset" data-v="num:${n}">${n}</span>`).join('')}</div></div>`;
+    <div class="pcw-f"><label>NÚMERO DA CAMISA (1 A 99)</label><div class="pcw-num"><button data-a="pcwnum" data-v="-1">−</button><input id="pcwnumi" type="number" min="1" max="99" inputmode="numeric" value="${w.num}" data-in="pcwnumin"><button data-a="pcwnum" data-v="1">+</button></div></div>
+    <div class="pcw-f"><label>NACIONALIDADE · ${ALLN.length} PAÍSES</label><input class="pcw-q" placeholder="Buscar país…" value="${esc(w.natQ || '')}" data-in="pcwnatq"><div class="pcw-chips pcw-nats" id="pcwnats">${natChips(w)}</div></div>`;
   else if (w.step === 2) { const arcs = Object.entries(ARCH).filter(([, a]) => a.pos.includes(w.pos)); if (!arcs.some(([k]) => k === w.arch)) w.arch = arcs[0]?.[0];
     body = `<div class="pcw-f"><label>POSIÇÃO</label><div class="pcw-pos">${Object.entries(POSN).map(([k, n]) => `<div class="${w.pos === k ? 'on' : ''}" data-a="pcwset" data-v="pos:${k}"><b>${k}</b><small>${n}</small></div>`).join('')}</div></div>
     <div class="pcw-row"><div class="pcw-f"><label>PERNA BOA</label><div class="pcw-chips">${[['dir', 'Destro'], ['esq', 'Canhoto'], ['amb', 'Ambidestro']].map(([k, n]) => `<span class="${w.foot === k ? 'on' : ''}" data-a="pcwset" data-v="foot:${k}">${n}</span>`).join('')}</div></div>
-    <div class="pcw-f"><label>ALTURA</label><div class="pcw-chips">${[['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']].map(([k, n]) => `<span class="${w.h === k ? 'on' : ''}" data-a="pcwset" data-v="h:${k}">${n}</span>`).join('')}</div></div></div>
+    <div class="pcw-f"><label>ALTURA</label><div class="pcw-h"><input type="range" min="160" max="205" value="${w.hcm}" data-in="pcwh"><b id="pcwhv">${(w.hcm / 100).toFixed(2).replace('.', ',')} m</b></div><small class="pc-mut" id="pcwhd">${w.hcm >= 188 ? 'Alto: mais força e jogo aéreo, menos agilidade' : w.hcm <= 170 ? 'Baixo: mais drible e arrancada, menos força' : 'Altura equilibrada'}</small></div></div>
     <div class="pcw-f"><label>ARQUÉTIPO (DEFINE ATRIBUTOS E HABILIDADES)</label><div class="pcw-arch">${arcs.map(([k, a]) => `<div class="${w.arch === k ? 'on' : ''}" data-a="pcwset" data-v="arch:${k}"><b>${a.ic} ${a.n}</b><small>${a.d}</small><em>${a.perks.slice(0, 2).join(' · ')}</em></div>`).join('')}</div></div>`; }
   else if (w.step === 3) body = w.clubs ? `<div class="pcw-f"><label>PENEIRA · ESTES CLUBES QUEREM VOCÊ</label><div class="pcw-clubs">${w.clubs.map((id) => { const c = w.G.clubs[id]; const lg = w.G.comps[c.league]; const ch = clamp(Math.round(90 - (c.rep - 30) * 0.9), 10, 90); return `<div class="${w.club === id ? 'on' : ''}" data-a="pcwset" data-v="club:${id}">${crest(c, 40)}<div><b>${esc(c.name)}</b><small>${esc(lg?.name || '')}</small><em>Chance de jogar: <i style="color:${ch > 60 ? '#7dffc0' : ch > 35 ? '#ffd970' : '#ff8f8f'}">${ch > 60 ? 'alta' : ch > 35 ? 'média' : 'baixa'}</i></em></div></div>`; }).join('')}</div><button class="pcw-link" data-a="pcwrepen">↺ Fazer outra peneira</button></div>`
     : `<div class="pcw-f"><label>HISTÓRIA DE ORIGEM</label><div class="pcw-arch">${Object.entries(ORIG).map(([k, o]) => `<div class="${w.origin === k ? 'on' : ''}" data-a="pcwset" data-v="origin:${k}"><b>${o.ic} ${o.n}</b><small>${o.d}</small></div>`).join('')}</div></div>`;
@@ -69,15 +71,19 @@ function wiz() {
   if (!(w.G && w.club != null)) S.G = null;
 }
 H.pcwname = (v) => { S.pcw.name = v; if (!S.pcw.shortT) { S.pcw.short = (v.trim().split(/\s+/).slice(-1)[0] || '').toUpperCase().slice(0, 12); const e = document.getElementById('pcws'); if (e) e.value = S.pcw.short; } document.querySelector('.pcw-nm').textContent = v || 'Seu nome'; };
+H.pcwnatq = (v) => { S.pcw.natQ = v; const e = document.getElementById('pcwnats'); if (e) e.innerHTML = natChips(S.pcw); };
+H.pcwnumin = (v, el) => { let n = Math.round(+v); if (!n) return; n = clamp(n, 1, 99); S.pcw.num = n; const t = document.querySelector('.pcw-r svg text:last-of-type'); if (t) t.textContent = n; if (+el.value !== n && el.value !== '') el.value = n; };
+H.pcwnum = (v) => { S.pcw.num = clamp((S.pcw.num || 1) + +v, 1, 99); wiz(); };
+H.pcwh = (v) => { const w = S.pcw; w.hcm = +v; w.h = w.hcm >= 188 ? 'alto' : w.hcm <= 170 ? 'baixo' : 'medio'; const b = document.getElementById('pcwhv'); if (b) b.textContent = (w.hcm / 100).toFixed(2).replace('.', ',') + ' m'; const d = document.getElementById('pcwhd'); if (d) d.textContent = w.hcm >= 188 ? 'Alto: mais força e jogo aéreo, menos agilidade' : w.hcm <= 170 ? 'Baixo: mais drible e arrancada, menos força' : 'Altura equilibrada'; };
 H.pcwshort = (v) => { S.pcw.short = v.toUpperCase(); S.pcw.shortT = true; };
 H.pcwset = (v) => { const i = v.indexOf(':'); const k = v.slice(0, i), x = v.slice(i + 1); S.pcw[k] = ['num', 'diff', 'lances', 'club'].includes(k) ? +x : x; if (k === 'pos') S.pcw.arch = null; wiz(); };
 H.pcwback = () => { const w = S.pcw; if (w.step === 3 && w.clubs) { w.clubs = null; w.club = null; w.G = null; return wiz(); } if (w.step > 1) { w.step--; return wiz(); } S.pcw = null; location.reload(); };
 H.pcwnext = () => { const w = S.pcw; if (w.step === 1 && (w.name.trim().length < 3 || !w.short.trim())) { toast('Escreva o nome e o nome na camisa.'); return; } if (w.step === 3 && w.club == null) return; w.step++; wiz(); };
-H.pcwpen = () => { const w = S.pcw; app().querySelector('.pcw-go').textContent = 'Montando o mundo…'; setTimeout(() => { const r = peneira({ ct: ['BR', 'AR', 'PT', 'ES', 'FR', 'IT', 'DE', 'EN', 'NL'].includes(w.nat) ? w.nat : 'BR', origin: w.origin }); w.G = r.G; w.clubs = r.clubs; w.club = null; wiz(); }, 40); };
+H.pcwpen = () => { const w = S.pcw; app().querySelector('.pcw-go').textContent = 'Montando o mundo…'; setTimeout(() => { const r = peneira({ ct: ['BR', 'AR', 'PT', 'ES', 'FR', 'IT', 'DE', 'EN', 'NL', 'BE', 'TR'].includes(w.nat) ? w.nat : 'BR', origin: w.origin }); w.G = r.G; w.clubs = r.clubs; w.club = null; wiz(); }, 40); };
 H.pcwrepen = () => { S.pcw.clubs = null; S.pcw.G = null; H.pcwpen(); };
 H.pcwstart = () => {
   const w = S.pcw; const G = w.G; SET.view3d = w.view;
-  try { createPc(G, { name: w.name.trim(), short: w.short.trim(), nat: w.nat, num: w.num, pos: w.pos, foot: w.foot, h: w.h, arch: w.arch, origin: w.origin, club: w.club, diff: w.diff, lances: w.lances }); }
+  try { createPc(G, { name: w.name.trim(), short: w.short.trim(), nat: w.nat, num: w.num, pos: w.pos, foot: w.foot, h: w.h, hcm: w.hcm, arch: w.arch, origin: w.origin, club: w.club, diff: w.diff, lances: w.lances }); }
   catch (e) { console.error(e); toast('Erro ao criar: ' + e.message); return; }
   S.G = G; S.pcw = null; S.pcTab = 'home'; save(true); render();
   setTimeout(() => moment('✍️', 'CONTRATO ASSINADO!', `${esc(G.pc.name)} é jogador do ${esc(G.clubs[G.pc.cid].name)}. Agora é com você.`), 300);

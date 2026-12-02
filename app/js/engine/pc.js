@@ -66,9 +66,9 @@ export function createPc(G, o) {
   if (G.me.job) { const oc = G.clubs[G.me.job.cid]; oc.coach = null; appointAI(G, oc); oc.lineup = null; oc.luKeep = null; }
   G.me.job = null; G.me.hist = []; G.me.retired = G.year; G.inbox = []; G.news = G.news.filter((n) => !/assume/.test(n.txt));
   const age = O.age || 16; const base = O.ovr + (o.diff === 0 ? 2 : o.diff === 2 ? -2 : 0);
-  const at = {}; for (const [k] of (o.pos === 'GOL' ? GK_ATTR : OUT_ATTR)) at[k] = clamp(Math.round(base + (A.a[k] || 0) + rf(-3, 3) + (o.h === 'alto' && k === 'fis' ? 4 : o.h === 'baixo' && (k === 'dri' || k === 'vel') ? 3 : 0)), 30, 80);
+  const at = {}; for (const [k] of (o.pos === 'GOL' ? GK_ATTR : OUT_ATTR)) at[k] = clamp(Math.round(base + (A.a[k] || 0) + rf(-3, 3) + (o.hcm ? (k === 'fis' ? Math.round((o.hcm - 178) / 5) : (k === 'dri' || k === 'vel') ? Math.round((178 - o.hcm) / 6) : 0) : o.h === 'alto' && k === 'fis' ? 4 : o.h === 'baixo' && (k === 'dri' || k === 'vel') ? 3 : 0)), 30, 80);
   const pot = ri(O.pot[0], O.pot[1]);
-  const pc = { v: 1, name: o.name, short: o.short.toUpperCase(), nat: o.nat, pos: o.pos, foot: o.foot, h: o.h, arch: o.arch, origin: o.origin, cid: c.id, at, pot, potSeed: ri(0, 9), lvl: 0, xp: 0, pts: 0, perks: [], persona: { reb: 0, lid: 0, art: 0 },
+  const pc = { v: 1, name: o.name, short: o.short.toUpperCase(), nat: o.nat, pos: o.pos, foot: o.foot, h: o.h, hcm: o.hcm, arch: o.arch, origin: o.origin, cid: c.id, at, pot, potSeed: ri(0, 9), lvl: 0, xp: 0, pts: 0, perks: [], persona: { reb: 0, lid: 0, art: 0 },
     trust: O.trust, trustB: 0, role: 'Promessa', starts: [], season: { j: 0, g: 0, a: 0, ns: 0, min: 0, tit: 0 }, career: { j: 0, g: 0, a: 0, titles: [], awards: [], caps: 0, capg: 0 }, seasons: 0, hist: [], tl: [],
     agent: { n: pick(['Márcio Cunha', 'Renato Paiva', 'Juliana Prates', 'Carlos Brandão', 'Fábio Leme']), cut: o.origin === 'filho' ? 6 : 10, dream: null, objs: [], inter: 0 }, offers: [], money: O.money, fame: O.fame, followers: 200 + O.fame * 300, buys: [], train: { foco: 'equilibrado', int: 1, done: false, bonus: 0 }, set: { lances: o.lances ?? 1, diff: o.diff ?? 1 },
     moments: {}, ach: [], startYear: G.year, num: o.num || ri(14, 40) };
