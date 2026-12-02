@@ -260,7 +260,7 @@ export class LiveMatch {
       else if (r < q + 0.38) out.push(this.push({ t: 'trave', side: own, p: shooter, xg }));
       else { out.push(this.push({ t: 'fora', side: own, p: shooter, xg })); if (rnd() < 0.35) { this.st.cor[own]++; this.setPiece(own, 'ck', out); } }
     } else if (rnd() < 0.035 * (opp.tact.press + 1) / 2) {
-      this.st.fal[1 - own]++; if (rnd() < 0.28) this.setPiece(own, 'fk', out);
+      this.st.fal[1 - own]++; out.push({ t: 'fal', side: own, m: this.min }); if (rnd() < 0.28) this.setPiece(own, 'fk', out);
       if (rnd() < 0.16 * (this.ref?.k || 1)) {
         const oxi = opp.xi.filter((id) => !this.sent[1 - own].has(id));
         const p = pick(oxi);

@@ -23,7 +23,7 @@ export class Match3D {
   }
   walkBtn() { if (this.sk) return; const b = document.createElement('button'); b.className = 'btn m3d-skip'; b.textContent = 'Pular entrada ›'; b.onclick = () => { this.post({ t: 'skipWalk' }); b.remove(); }; this.fr.parentElement.appendChild(b); this.sk = b; }
   post(o) { try { this.fr.contentWindow?.postMessage(o, '*'); } catch {} }
-  get paused() { return this._paused; } set paused(v) { this._paused = v; this.post({ t: 'pause', v }); }
+  get paused() { return this._paused; } set paused(v) { this._paused = v; this.post({ t: 'pause', v }); if (!v && this.halfWait) { this.halfWait = false; this.hold = false; this.post({ t: 'kick2' }); } }
   get speed() { return this._speed; } set speed(v) { this._speed = v; this.post({ t: 'speed', n: this.ts() }); }
   get replays() { return this._replays; } set replays(v) { this._replays = v; this.post({ t: 'replays', v }); }
   get names() { return this._names; } set names(v) { this._names = v; this.post({ t: 'names', v }); }
@@ -66,7 +66,7 @@ export class Match3D {
     if (e.t !== 'gol') this.wait = null; else this.waitT = 0;
   }
   update(dt) {
-    if (!this.ready || this.done || this._paused) return;
+    if (!this.ready || this.done || this._paused || this.hold) return;
     if (this.wait) { this.waitT += dt; if (this.waitT > (this.wait.resolved ? 30 : 28)) { if (!this.wait.resolved) this.resolve(); this.wait = null; } return; }
     this.acc += dt; if (this.acc < 2.6 / this.ts()) return; this.acc = 0; this.plan();
   }
@@ -77,22 +77,23 @@ export class Match3D {
     for (const e of evs) {
       if (SHOT.includes(e.t) && !this.wait) { let slot = this.slotOf(e.side, e.p); if (slot < 0) slot = 9; this.wait = { ev: e, id: ++this.sid }; this.waitT = 0; this.post({ t: 'shot', side: e.side, slot, out: e.t, id: this.sid }); }
       else if (SHOT.includes(e.t)) { if (e.t === 'gol') this.score[e.side]++; this.h.onEvent(e); this.post({ t: 'score', s: this.score }); }
-      else if (e.t === 'int') { this.h.onEvent(e); this.post({ t: 'half' }); this.h.onPause('int'); }
+      else if (e.t === 'int') { this.h.onEvent(e); this.post({ t: 'half' }); this.hold = true; this.halfWait = true; clearTimeout(this.halfT); this.halfT = setTimeout(() => this.h.onPause('int'), 4200 / this.ts()); }
       else if (e.t === 'fim') { this.h.onEvent(e); const sc = this.m.score; const w = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
         if (this.opt.final && w >= 0) { const cap = this.m.s[w].club.capId; let slot = cap != null ? this.slotOf(w, cap) : -1; if (slot < 0) slot = 9; this.post({ t: 'champ', side: w, cap: slot }); this.champT = setTimeout(() => this.finish(), 9000); this.h.onChamp?.(w); }
-        else { this.post({ t: 'end' }); this.finish(); } }
-      else { this.h.onEvent(e); const slot = this.slotOf(e.side, e.p); if (['sub', 'ver', 'am', 'les'].includes(e.t) && slot >= 0) this.post({ t: 'ev', e: e.t, side: e.side, slot, id: e.p, name: short(this.G.players[e.p]?.n || '') }); }
+        else { this.post({ t: 'end' }); this.hold = true; clearTimeout(this.endT); this.endT = setTimeout(() => this.finish(), 4500); } }
+      else { this.h.onEvent(e); const slot = this.slotOf(e.side, e.p); if (e.t === 'fal') this.post({ t: 'ev', e: 'fal', side: e.side }); else if (['sub', 'ver', 'am', 'les'].includes(e.t) && slot >= 0) this.post({ t: 'ev', e: e.t, side: e.side, slot, id: e.p, name: short(this.G.players[e.p]?.n || '') }); }
     }
   }
   finish() { if (this.done) return; this.done = true; this.h.onEnd(); }
   skipReplay() { this.post({ t: 'skip' }); }
   skipToEnd() {
+    clearTimeout(this.halfT); this.halfWait = false; this.hold = false;
     if (this.wait && !this.wait.resolved) { const e = this.wait.ev; this.h.onEvent(e, true); if (e.t === 'gol') this.score[e.side]++; }
     this.wait = null;
     while (!this.m.done) for (const e of this.m.step()) { this.h.onEvent(e, true); if (e.t === 'gol') this.score[e.side]++; }
     this.score = this.m.score.slice(); this.post({ t: 'score', s: this.score }); this.post({ t: 'end' }); this.finish();
   }
-  inject(e) { if (e.t === 'gol') { this.score[e.side]++; this.post({ t: 'score', s: this.score }); } }
+  inject(e) { if (e.t === 'gol') { this.score[e.side]++; this.post({ t: 'score', s: this.score }); this.post({ t: 'goalReset', side: e.side }); } }
   resize() {} draw() {}
-  destroy() { window.removeEventListener('message', this.onMsg); clearTimeout(this.loadT); clearTimeout(this.champT); this.sk?.remove(); this.fr.remove(); }
+  destroy() { window.removeEventListener('message', this.onMsg); clearTimeout(this.loadT); clearTimeout(this.halfT); clearTimeout(this.endT); clearTimeout(this.champT); this.sk?.remove(); this.fr.remove(); }
 }

@@ -738,6 +738,7 @@ function cvTop(G, act) {
   <div class="ib" data-a="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
   <div class="ib" data-a="go" data-v="inbox"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>${unread ? '<em></em>' : ''}</div>
   <div class="pf" data-a="tloja"><span>P</span>${window.PPF ? Math.round(window.PPF.bal()) : 0}</div>
+  <div class="ib sim" data-a="simper" title="Simular período"><svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6zM12 6l7 6-7 6z"/></svg></div>
   <div class="cont" data-a="continue"><div><b class="h">${now ? 'JOGAR' : 'CONTINUAR'}</b><small>${nfo ? `${DS3[nfd.wd]} · ${esc((nfo.short || nfo.name).toUpperCase())} (${nf.h === c.id ? 'C' : 'F'})` : 'AVANÇAR'}</small></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#04100a" stroke-width="3" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></div>
 </div>`;
 }

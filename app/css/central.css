@@ -145,3 +145,5 @@ background:radial-gradient(900px 420px at 12% -10%,rgba(47,224,138,.22),transpar
 #app .cv .nav i.back{color:#fff;padding:0 12px;display:flex;gap:6px;font:800 13px system-ui;background:rgba(255,255,255,.08)}
 #app .cv .club,#app .cv .date,#app .cv .cvbar,#app .cv .cvmeta,#app .cv .kh{cursor:pointer}
 #app .cv .cvbar:active,#app .cv .cvmeta:active{opacity:.7}
+
+#app .cv .ib.sim svg{fill:#2fe08a;stroke:#2fe08a}

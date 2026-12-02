@@ -38,7 +38,7 @@ const W = {
 export const attrList = (pc) => (pc.pos === 'GOL' ? GK_ATTR : OUT_ATTR);
 export function calcOvr(pc) { const w = W[pc.pos] || W.MC; let s = 0, t = 0; for (const [k, v] of Object.entries(w)) { s += (pc.at[k] ?? 40) * v; t += v; } return Math.round(s / t); }
 export const me = (G) => G.players[G.pc.id];
-export const lvlNeed = (pc) => 400 + pc.lvl * 90;
+export const lvlNeed = (pc) => 520 + pc.lvl * 125; // evolução mais lenta
 const ageXp = (age) => (age <= 19 ? 1.35 : age <= 21 ? 1.2 : age <= 24 ? 1 : age <= 28 ? 0.8 : age <= 31 ? 0.6 : 0.45);
 export function potRange(G) { const pc = G.pc; const w = Math.max(1, 12 - pc.seasons * 3 - Math.floor(pc.career.j / 25)); const lo = clamp(pc.pot - Math.ceil(w / 2) + (pc.potSeed % 2), 40, 99); return [lo, Math.min(99, lo + w)]; }
 
@@ -193,7 +193,7 @@ export function afterMatch(G, f, res) {
   pc.last = { nota, g, a, w: G.week, y: G.year, res: `${f.hg}–${f.ag}`, vs: G.clubs[side ? f.h : f.a].name };
   return out;
 }
-export function addXp(G, n) { const pc = G.pc; pc.xp += n; while (pc.xp >= lvlNeed(pc)) { pc.xp -= lvlNeed(pc); pc.lvl++; pc.pts += 4; if (pc.lvl % 4 === 0) pc.perkPick = true; } }
+export function addXp(G, n) { const pc = G.pc; pc.xp += n; while (pc.xp >= lvlNeed(pc)) { pc.xp -= lvlNeed(pc); pc.lvl++; pc.pts += 3; if (pc.lvl % 4 === 0) pc.perkPick = true; } }
 export function role(G) {
   const pc = G.pc, p = me(G); const st = pc.starts.slice(0, 6); const r = st.length ? st.reduce((s, x) => s + x, 0) / st.length : 0;
   pc.trustB = (pc.trust - 45) / 5;
@@ -219,7 +219,7 @@ function weekly(G) {
   // treino
   const t = pc.train; const T = TRAIN[t.foco] || TRAIN.equilibrado;
   if (t.foco !== 'descanso') { const xp = Math.round([35, 55, 80][t.int] * ageXp(p.age)); addXp(G, xp); (pc.trainLog ||= []).unshift({ w: G.week, xp, foco: T[1] });
-    if (T[2].length && rnd() < [0.08, 0.14, 0.22][t.int] * ageXp(p.age)) { const k = pick(T[2]); if (pc.at[k] != null && calcOvr({ ...pc, at: { ...pc.at, [k]: pc.at[k] + 1 } }) <= pc.pot) { pc.at[k]++; (pc.trainUp ||= []).unshift({ k, w: G.week }); } }
+    if (T[2].length && rnd() < [0.05, 0.08, 0.12][t.int] * ageXp(p.age)) { const k = pick(T[2]); if (pc.at[k] != null && calcOvr({ ...pc, at: { ...pc.at, [k]: pc.at[k] + 1 } }) <= pc.pot) { pc.at[k]++; (pc.trainUp ||= []).unshift({ k, w: G.week }); } }
     if (t.int === 2 && rnd() < 0.04) { const wk = ri(1, 3); pc.inj = wk; p.inj = Math.max(p.inj, wk); tl(G, '🩹', `Lesão no treino: ${wk} semana(s) fora.`); msg(G, 'Departamento médico', '🩹 Lesão no treino', `Você sentiu a coxa no treino intenso. Fora por ${wk} semana(s).`, { kind: 'pc' }); }
   } else { p.fit = Math.min(100, p.fit + 8); pc.trust = clamp(pc.trust - 0.5, 0, 100); }
   t.done = false; t.bonus = 0;

@@ -167,7 +167,7 @@ export function launchLive(f, m, side, hc, ac, done) {
   L = { f, m, side, raf: 0, last: performance.now(), done };
   const hooks = {
     onEvent: (e, quiet) => onEv(e, quiet),
-    onPause: (why) => { if (why === 'int') { L.viz.paused = true; updPause(); if (m.pc) { toast('⏸ Intervalo', 1500); setTimeout(() => { if (L) { L.viz.paused = false; updPause(); } }, 1800); } else halfTalk(); } },
+    onPause: (why) => { if (why === 'int') { L.viz.paused = true; updPause(); if (m.pc) pcHalf(); else halfTalk(); } },
     onEnd: () => endLive(),
     onReplay: (on) => { const w = document.querySelector('.lv-pitch'); if (w) w.classList.toggle('rp', on); },
     onFail: () => { if (!L || !(L.viz instanceof Match3D)) return; L.viz.destroy(); cv.style.display = ''; wrap.classList.remove('d3'); L.viz = new MatchViz(cv, G, m, side, hooks); L.viz.speed = SET.speed; L.viz.replays = SET.replays; L.viz.resize(); toast('3D indisponível neste aparelho — mostrando em 2D'); },
@@ -232,19 +232,19 @@ H.pclpick = (a) => L?.pcCur?.pick(a);
 function pcMate(e, a, ov) { const G = S.G; ov.querySelector('#pclacts').innerHTML = e.mates.map((id) => `<button class="pcl-act" data-a="pclmate" data-v="${id}"><i>👟</i><b>${esc(G.players[id]?.n || '')}</b><small>${Math.round(pcChance(e, a, id) * 100)}% · ${G.players[id]?.pos || ''}</small></button>`).join(''); ov.querySelector('.pcl-top span').textContent = 'Para quem vai a bola?'; L.pcCur.mate = (id) => pcTiming(e, a, +id, ov); }
 H.pclmate = (id) => L?.pcCur?.mate?.(id);
 function pcTiming(e, a, mate, ov) {
-  const G = S.G; const k = PC_ACT[a]?.[2] || 'fis'; const v = G.pc.at[k] ?? 50; const zw = Math.max(10, Math.min(30, 10 + (v - 50) * 0.4));
+  const G = S.G; const k = PC_ACT[a]?.[2] || 'fis'; const v = G.pc.at[k] ?? 50; const zw = Math.max(24, Math.min(42, 26 + (v - 50) * 0.4)); // zona verde larga (mais fácil)
   const z0 = 50 - zw / 2;
-  ov.querySelector('#pclacts').innerHTML = `<div class="pcl-bar"><div class="pcl-z" style="left:${z0 - 8}%;width:${zw + 16}%"></div><div class="pcl-zg" style="left:${z0}%;width:${zw}%"></div><i id="pclmk"></i></div><button class="pcl-tap" data-a="pcltap">${PC_ACT[a]?.[0] || ''} ${['chutar'].includes(a) ? 'BATER!' : 'AGORA!'}</button><small class="pcl-hint">Toque quando o marcador estiver no verde</small>`;
-  const t0 = performance.now(); const per = 1100 - (v - 50) * 4;
+  ov.querySelector('#pclacts').innerHTML = `<div class="pcl-bar"><div class="pcl-z" style="left:${z0 - 12}%;width:${zw + 24}%"></div><div class="pcl-zg" style="left:${z0}%;width:${zw}%"></div><i id="pclmk"></i></div><button class="pcl-tap" data-a="pcltap">${PC_ACT[a]?.[0] || ''} ${['chutar'].includes(a) ? 'BATER!' : 'AGORA!'}</button><small class="pcl-hint">Toque quando o marcador estiver no verde</small>`;
+  const t0 = performance.now(); const per = Math.max(1350, 1800 - (v - 50) * 5); // marcador mais lento
   const mk = () => { const t = (performance.now() - t0) % (per * 2); return t < per ? t / per * 100 : 200 - t / per * 100; };
   let raf; const anim = () => { const x = mk(); const el = document.getElementById('pclmk'); if (el) el.style.left = x + '%'; raf = requestAnimationFrame(anim); }; anim();
   let auto = setTimeout(() => H.pcltap(), 4500); L.pcCur.stop = () => { cancelAnimationFrame(raf); clearTimeout(auto); };
-  L.pcCur.tap = () => { cancelAnimationFrame(raf); clearTimeout(auto); const x = mk(); const q = x >= z0 && x <= z0 + zw ? 1 : x >= z0 - 8 && x <= z0 + zw + 8 ? 0.55 : 0.1; pcResolve(e, a, mate, q, ov); };
+  L.pcCur.tap = () => { cancelAnimationFrame(raf); clearTimeout(auto); const x = mk(); const q = x >= z0 - 2 && x <= z0 + zw + 2 ? 1 : x >= z0 - 12 && x <= z0 + zw + 12 ? 0.6 : 0.15; pcResolve(e, a, mate, q, ov); };
 }
 H.pcltap = () => L?.pcCur?.tap?.();
 function pcResolve(e, a, mate, q, ov) {
   if (!L) return; const G = S.G, m = L.m;
-  let p = pcChance(e, a, mate) * (0.62 + 0.6 * q);
+  let p = pcChance(e, a, mate) * (0.45 + 0.6 * q); // barra mais fácil de acertar, mas acertar não garante gol
   if (e.sit === 'defesa') { const dir = Math.random(); const shot = dir < 0.4 ? 'canto_e' : dir < 0.6 ? 'meio' : 'canto_d'; p = shot === a ? Math.min(0.92, 0.55 + q * 0.3) : 0.12; L.pcShot = shot; }
   const ok = Math.random() < Math.max(0.04, Math.min(0.95, p));
   const out = m.resolvePc({ ok, act: a, mate });
@@ -284,6 +284,13 @@ async function doLance(e) {
   L.viz.paused = false; updPause();
 }
 // vestiário no intervalo
+// modo jogador: intervalo de verdade — times no vestiário, botão para voltar
+function pcHalf() {
+  if (!L) return; const m = L.m; document.querySelector('#live .pcht')?.remove();
+  const d = document.createElement('div'); d.className = 'pcht'; d.innerHTML = `<div class="pcht-in"><small>INTERVALO</small><div class="pcht-sc"><span>${esc(m.s[0].club.short || m.s[0].club.name)}</span><b>${L.viz.score[0]} – ${L.viz.score[1]}</b><span>${esc(m.s[1].club.short || m.s[1].club.name)}</span></div><p>Os times desceram para o vestiário.</p><button class="btn pri big" data-a="lht2">Ir para o 2º tempo ▶</button></div>`;
+  (document.getElementById('live') || document.body).appendChild(d);
+}
+H.lht2 = () => { document.querySelector('.pcht')?.remove(); if (L) { L.viz.paused = false; updPause(); } };
 function halfTalk() {
   if (!L) return; const m = L.m, s = L.side, sd = m.s[s]; const d = m.score[s] - m.score[1 - s];
   const opts = [['elogiar', '👏 Elogiar', 'Continuem assim, estão jogando muito!'], ['cobrar', '😤 Cobrar', 'Isso não é o que treinamos. Quero mais!'], ['acalmar', '🧘 Acalmar', 'Calma, joguem simples, o gol vai sair.'], ['motivar', '🔥 Motivar', 'É agora! Deixem tudo em campo neste segundo tempo!'], ['tatica', '📋 Falar de tática', 'Vamos ajustar: mais compactos e atenção às costas dos laterais.']];
@@ -314,6 +321,7 @@ function evText(e) {
     case 'fora': return pk([`${nm(e.p)} finaliza para fora`, `${nm(e.p)} arrisca de longe… por cima`, `${nm(e.p)} pega mal na bola e manda à linha de fundo`, `Perigo! ${nm(e.p)} tira tinta da trave`]);
     case 'am': return pk([`🟨 Amarelo para ${nm(e.p)}`, `🟨 Falta dura de ${nm(e.p)}, cartão amarelo`, `🟨 ${nm(e.p)} reclama e leva o amarelo`]);
     case 'ver': return `🟥 ${nm(e.p)} é expulso${e.second ? ' (2º amarelo)' : ''}! ${team(e.side)} com um a menos.`;
+    case 'fal': return pk([`🟡 Falta! O árbitro para o jogo, bola para o ${team(e.side)}`, `🟡 Apita o árbitro: falta a favor do ${team(e.side)}`]);
     case 'les': return `🩹 ${nm(e.p)} sente uma lesão e pede atendimento`;
     case 'sub': return `🔄 ${team(e.side)}: sai ${nm(e.o)}, entra ${nm(e.p)}`;
     case 'int': return `⏸ Intervalo: ${team(0)} ${sc()} ${team(1)}`;
@@ -399,7 +407,7 @@ function updPause() { const b = document.getElementById('lpb'); if (b) b.textCon
 H.lnames = () => { L.viz.names = !L.viz.names; };
 H.lpause = () => { L.viz.paused = !L.viz.paused; updPause(); };
 H.lspeed = () => { const v = L.viz; v.speed = v.speed === 1 ? 2 : v.speed === 2 ? 4 : v.speed === 4 ? 8 : 1; document.getElementById('lsp').textContent = v.speed + 'x'; };
-H.lskip = () => { if (!L || L.m.done) return; for (const sd of L.m.s) sd.user = false; if (L.m.pc) { L.m.auto = true; const c = L.pcCur; if (c) { clearInterval(c.tm); c.stop?.(); } L.pcCur = null; document.querySelectorAll('#live .pcl').forEach((x) => x.remove()); L.viz.paused = false; } L.viz.skipToEnd(); document.getElementById('lsc').textContent = `${L.m.score[0]} – ${L.m.score[1]}`; };
+H.lskip = () => { if (!L || L.m.done) return; document.querySelector('.pcht')?.remove(); for (const sd of L.m.s) sd.user = false; if (L.m.pc) { L.m.auto = true; const c = L.pcCur; if (c) { clearInterval(c.tm); c.stop?.(); } L.pcCur = null; document.querySelectorAll('#live .pcl').forEach((x) => x.remove()); L.viz.paused = false; } L.viz.skipToEnd(); document.getElementById('lsc').textContent = `${L.m.score[0]} – ${L.m.score[1]}`; };
 
 H.ltact = () => { if (!L) return; openLiveBoard(L, { updPause, addFeed, notice: (t) => toast(t) }); };
 H.ltactOld = () => {

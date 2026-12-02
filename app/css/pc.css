@@ -117,3 +117,10 @@
 .pcw-q{margin-bottom:8px}
 .pcw-nats{max-height:150px;overflow-y:auto;padding:2px}
 .pcw-h{display:flex;align-items:center;gap:12px}.pcw-h input{flex:1;accent-color:#2fe08a;height:28px}.pcw-h b{font-size:18px;font-weight:900;font-style:italic;min-width:70px}
+
+.pcht{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,rgba(10,30,20,.82),rgba(3,8,6,.94));animation:pchtIn .4s ease}
+@keyframes pchtIn{from{opacity:0}to{opacity:1}}
+.pcht-in{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px}
+.pcht-in small{letter-spacing:.3em;color:#2fe08a;font-weight:800;font-size:12px}
+.pcht-sc{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:700}.pcht-sc b{font-size:34px;font-weight:900}
+.pcht-in p{margin:0;opacity:.75;font-size:13px}

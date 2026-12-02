@@ -13,6 +13,7 @@ const NUM = { GOL: 1, LD: 2, ZAG: 4, LE: 6, VOL: 5, MC: 8, MEI: 10, PD: 7, PE: 1
 function hexRgb(h) { const n = parseInt((h || '#888').slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 function cdist(a, b) { const A = hexRgb(a), B = hexRgb(b); return Math.hypot(A[0] - B[0], A[1] - B[1], A[2] - B[2]); }
 
+const shotOf = (evs) => evs.find((e) => SHOT.includes(e.t));
 export class MatchViz {
   constructor(cv, G, m, userSide, hooks) {
     this.cv = cv; this.ctx = cv.getContext('2d'); this.G = G; this.m = m; this.us = userSide; this.h = hooks;
@@ -48,6 +49,10 @@ export class MatchViz {
   posSide() { const b = this.ball; return b.own ? b.own.s : b.passS ?? null; }
   owner() { const o = this.ball.own; return o ? this.ents[o.s][o.i] : null; }
 
+  // gol vindo de lance decisivo: comemora e volta para a saída de bola no meio-campo
+  inject(e) { if (e.t !== 'gol') return; this.score[e.side]++; this.flash = 2.2; this.banner = { s: e.side, p: e.p }; this.cur = null; this.q = []; this.run = null; this.gkT = null; this.stop = false; this.walk = null;
+    const i = this.m.s[e.side].xi.indexOf(e.p); const [gx, gy] = this.T(e.side, 105.5, 34); this.ball = { x: gx, y: gy, z: 0, mode: 'dead', own: null }; this.net = { x: gx, y: gy, t: 1.4 };
+    if (i >= 0) this.q.push({ t: 'celebrate', s: e.side, i }); else this.q.push({ t: 'wait', dur: 2 }); this.q.push({ t: 'kickoff', s: 1 - e.side }); }
   kickoff(s, instant) {
     for (let t = 0; t < 2; t++) {
       const form = this.form(t);
@@ -73,7 +78,7 @@ export class MatchViz {
     const evs = this.m.step();
     const own = this.m.ball.own;
     const shot = evs.find((e) => SHOT.includes(e.t));
-    for (const e of evs) if (!SHOT.includes(e.t) && e.t !== 'int' && e.t !== 'fim') this.q.push({ t: 'event', ev: e });
+    for (const e of evs) if (!SHOT.includes(e.t) && e.t !== 'int' && e.t !== 'fim') { this.q.push({ t: 'event', ev: e }); if (e.t === 'fal' && !shotOf(evs)) this.q.push({ t: 'foul', s: e.side }); }
     const ps = shot ? shot.side : own;
     if (this.posSide() !== ps) this.q.push({ t: 'steal', s: ps });
     if (shot) {
@@ -83,7 +88,7 @@ export class MatchViz {
       const n = bx0 > 60 ? 0 : bx0 > 40 ? 1 : 2;
       for (let k = 0; k < n; k++) this.q.push({ t: 'pass', fwd: true });
       // distância mínima do chute: gols quase sempre de dentro da área; chutes para fora podem ser de longe
-      const need = { gol: rnd() < 0.1 ? 22 : 9 + rnd() * 7, def: 11 + rnd() * 9, trave: 11 + rnd() * 7, fora: rnd() < 0.5 ? 28 : 14 + rnd() * 8 }[shot.t] || 18; // distância máxima (m) até o gol
+      const need = { gol: rnd() < 0.05 ? 19 : 8 + rnd() * 7, def: 11 + rnd() * 9, trave: 11 + rnd() * 7, fora: rnd() < 0.5 ? 28 : 14 + rnd() * 8 }[shot.t] || 18; // distância máxima (m) até o gol
       this.q.push({ t: 'setup', s: ps, i }); this.q.push({ t: 'shot', s: ps, i, ev: shot, need, tries: 0 });
     } else {
       let est = 0;
@@ -163,7 +168,7 @@ export class MatchViz {
         if ((!o || o.s !== a.s) && a.tries < 4) { a.tries++; this.q.unshift({ ...a }); this.q.unshift({ t: 'steal', s: a.s }); a.dur = 0; a.t = 'wait'; break; }
         if (o && o.i !== a.i && a.tries < 8) { a.tries++; this.q.unshift({ ...a }); this.q.unshift({ t: 'pass', to: a.i }); a.t = 'wait'; a.dur = 0; break; }
         const [bx, by] = this.T(a.s, b.x, b.y);
-        if (Math.hypot(105 - bx, 34 - by) > a.need && a.tries < 14) { if (this.run && o && this.run.i === o.i && this.run.s === o.s) this.run = null; a.tries++; this.q.unshift({ ...a }); this.q.unshift({ t: 'carry', dur: 0.4, drive: true }); a.t = 'wait'; a.dur = 0; break; }
+        if (Math.hypot(105 - bx, 34 - by) > a.need && a.tries < (a.ev.t === 'gol' ? 40 : 14)) { if (this.run && o && this.run.i === o.i && this.run.s === o.s) this.run = null; a.tries++; this.q.unshift({ ...a }); this.q.unshift({ t: 'carry', dur: 0.4, drive: true }); a.t = 'wait'; a.dur = 0; break; }
         this.shoot(a); a.wait = true; break;
       }
       case 'celebrate': {
@@ -175,8 +180,15 @@ export class MatchViz {
         this.rp = { buf: this.rbuf, f: 0 }; this.label = null; this.trail = []; this.h.onReplay?.(true); a.dur = this.rbuf.length * RP_DT * RP_SLOW; break;
       }
       case 'kickoff': if (this.rp) this.h.onReplay?.(false); this.rp = null; this.rbuf = null; this.celeb = null; this.kickoff(a.s, true); a.dur = 0.8; break;
-      case 'half': this.h.onPause('int'); this.kickoff(1, true); a.dur = 0.5; break;
-      case 'end': this.done = true; this.h.onEnd(); a.dur = 999; break;
+      case 'half': this.walk = { t: 0 }; this.run = null; this.gkT = null; this.ball = { x: PW / 2, y: PH / 2, z: 0, mode: 'dead', own: null }; this.whistle = { txt: 'INTERVALO', t: 2.2 }; a.dur = 5; this.q.unshift({ t: 'half2' }); break;
+      case 'half2': this.h.onPause('int'); this.q.unshift({ t: 'kickoff', s: 1 }); this.q.unshift({ t: 'walkend' }); a.dur = 0.1; break;
+      case 'walkend': this.walk = null; a.dur = 0; break;
+      case 'end': this.walk = { t: 0 }; this.run = null; this.gkT = null; this.ball = { ...this.ball, mode: 'dead', own: null }; this.whistle = { txt: 'FIM DE JOGO', t: 3 }; a.dur = 5; this.q.unshift({ t: 'end2' }); break;
+      case 'end2': this.done = true; this.h.onEnd(); a.dur = 999; break;
+      case 'foul': { // o árbitro para o jogo; a bola fica no lugar da falta e o time cobra
+        const bb = this.ball; this.ball = { x: clamp(bb.x, 1, PW - 1), y: clamp(bb.y, 1, PH - 1), z: 0, mode: 'dead', own: null }; this.run = null; this.gkT = null; this.stop = true; this.whistle = { txt: 'FALTA!', t: 1.6 }; a.dur = 1.5; this.q.unshift({ t: 'fktake', s: a.s }); break; }
+      case 'fktake': { this.stop = false; const bb = this.ball; let best = -1, bd = 1e9; this.ents[a.s].forEach((e, i) => { if (!this.alive(a.s, i) || this.form(a.s)[i][0] === 'GOL') return; const d = Math.hypot(e.x - bb.x, e.y - bb.y); if (d < bd) { bd = d; best = i; } });
+        if (best < 0) { a.dur = 0; break; } const e = this.ents[a.s][best]; e.x = bb.x - this.dir(a.s) * 1; e.y = bb.y; e.vx = e.vy = 0; this.ball = { x: bb.x, y: bb.y, z: 0, mode: 'held', own: { s: a.s, i: best } }; this.q.unshift({ t: 'pass', fwd: rnd() < 0.5 }); this.q.unshift({ t: 'wait', dur: 0.5 }); a.dur = 0; break; }
       case 'gk': { // goleiro repõe
         const gi = this.form(a.s).findIndex((f) => f[0] === 'GOL');
         const g = this.ents[a.s][gi];
@@ -265,7 +277,7 @@ export class MatchViz {
     for (const p of this.parts) { p.x += p.vx * rt; p.y += p.vy * rt; p.vx *= 1 - 2.2 * rt; p.vy *= 1 - 2.2 * rt; p.t -= rt; }
     this.parts = this.parts.filter((p) => p.t > 0);
     if (this.net) { this.net.t -= rt; if (this.net.t <= 0) this.net = null; }
-    if (this.shake > 0) this.shake -= rt;
+    if (this.shake > 0) this.shake -= rt; if (this.whistle) { this.whistle.t -= rt; if (this.whistle.t <= 0) this.whistle = null; }
   }
   tick(dt) {
     // ações
@@ -322,6 +334,8 @@ export class MatchViz {
   targets() {
     const b = this.ball, ps = this.posSide();
     const out = [[], []];
+    if (this.walk) { for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) { const e = this.ents[t][i]; out[t][i] = [PW / 2 + (e.x - PW / 2) * 0.15 + (t ? 1.5 : -1.5), -6, 0.95]; } return out; }
+    if (this.stop) { for (let t = 0; t < 2; t++) for (let i = 0; i < 11; i++) { const e = this.ents[t][i]; out[t][i] = [e.x + (b.x - e.x) * (Math.hypot(b.x - e.x, b.y - e.y) < 9 ? -0.3 : 0), e.y, 0.3]; } return out; }
     for (let s = 0; s < 2; s++) {
       const form = this.form(s); const [bx, by] = this.T(s, b.x, b.y); const poss = ps === s; const t0 = this.m.s[s].tact || {}; const T = { ment: t0.ment ?? 1, press: t0.press ?? 1, linha: t0.linha ?? 1, larg: t0.larg ?? 1, arrows: t0.arrows };
       for (let i = 0; i < 11; i++) {
@@ -379,6 +393,7 @@ export class MatchViz {
     ctx.globalAlpha = 1;
     if (this.net) { const g = this.net; const side = g.x > PW / 2 ? 1 : 0; const gx = side ? PW : -2.2; const a = Math.min(1, g.t); ctx.fillStyle = `rgba(255,255,255,${0.35 * a})`; const wob = Math.sin(g.t * 26) * 0.5 * a; ctx.fillRect(X(gx + (side ? wob : -wob)), Y(PH / 2 - 3.66), 2.2 * s, 7.32 * s); }
     ctx.restore();
+    if (this.whistle && this.whistle.t > 0 && !this.rp) { const w = this.whistle; ctx.globalAlpha = Math.min(1, w.t * 2); ctx.font = `900 ${Math.round(s * 4.2)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(w.txt).width; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(cv.width / 2 - tw / 2 - s * 2, cv.height * 0.14 - s * 3, tw + s * 4, s * 6); ctx.fillStyle = w.txt === 'FALTA!' ? '#ffd166' : '#fff'; ctx.fillText(w.txt, cv.width / 2, cv.height * 0.14); ctx.globalAlpha = 1; }
     if (this.rp) {
       const h = cv.height * 0.09; ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(0, 0, cv.width, h); ctx.fillRect(0, cv.height - h, cv.width, h);
       ctx.fillStyle = '#ff3b3b'; ctx.beginPath(); ctx.arc(s * 3, h / 2, s * 0.9, 0, 7); ctx.fill();
