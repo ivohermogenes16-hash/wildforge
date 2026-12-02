@@ -238,7 +238,7 @@ function pcTiming(e, a, mate, ov) {
   const t0 = performance.now(); const per = 1100 - (v - 50) * 4;
   const mk = () => { const t = (performance.now() - t0) % (per * 2); return t < per ? t / per * 100 : 200 - t / per * 100; };
   let raf; const anim = () => { const x = mk(); const el = document.getElementById('pclmk'); if (el) el.style.left = x + '%'; raf = requestAnimationFrame(anim); }; anim();
-  let auto = setTimeout(() => H.pcltap(), 4500);
+  let auto = setTimeout(() => H.pcltap(), 4500); L.pcCur.stop = () => { cancelAnimationFrame(raf); clearTimeout(auto); };
   L.pcCur.tap = () => { cancelAnimationFrame(raf); clearTimeout(auto); const x = mk(); const q = x >= z0 && x <= z0 + zw ? 1 : x >= z0 - 8 && x <= z0 + zw + 8 ? 0.55 : 0.1; pcResolve(e, a, mate, q, ov); };
 }
 H.pcltap = () => L?.pcCur?.tap?.();
@@ -399,7 +399,7 @@ function updPause() { const b = document.getElementById('lpb'); if (b) b.textCon
 H.lnames = () => { L.viz.names = !L.viz.names; };
 H.lpause = () => { L.viz.paused = !L.viz.paused; updPause(); };
 H.lspeed = () => { const v = L.viz; v.speed = v.speed === 1 ? 2 : v.speed === 2 ? 4 : v.speed === 4 ? 8 : 1; document.getElementById('lsp').textContent = v.speed + 'x'; };
-H.lskip = () => { for (const sd of L.m.s) sd.user = false; L.viz.skipToEnd(); document.getElementById('lsc').textContent = `${L.m.score[0]} – ${L.m.score[1]}`; };
+H.lskip = () => { if (!L || L.m.done) return; for (const sd of L.m.s) sd.user = false; if (L.m.pc) { L.m.auto = true; const c = L.pcCur; if (c) { clearInterval(c.tm); c.stop?.(); } L.pcCur = null; document.querySelectorAll('#live .pcl').forEach((x) => x.remove()); L.viz.paused = false; } L.viz.skipToEnd(); document.getElementById('lsc').textContent = `${L.m.score[0]} – ${L.m.score[1]}`; };
 
 H.ltact = () => { if (!L) return; openLiveBoard(L, { updPause, addFeed, notice: (t) => toast(t) }); };
 H.ltactOld = () => {
