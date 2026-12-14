@@ -161,8 +161,24 @@ export function hallOfFame(G) {
 }
 
 // ===================== RIVALIDADES =====================
+// 8.0: clássicos com o nome de verdade
+export const DERBY_NAMES = [['Flamengo', 'Fluminense', 'Fla-Flu'], ['Flamengo', 'Vasco', 'Clássico dos Milhões'], ['Flamengo', 'Botafogo', 'Clássico da Rivalidade'], ['Fluminense', 'Vasco', 'Clássico dos Gigantes'], ['Botafogo', 'Fluminense', 'Clássico Vovô'], ['Botafogo', 'Vasco', 'Clássico da Amizade'],
+  ['Corinthians', 'Palmeiras', 'Derby Paulista'], ['Corinthians', 'São Paulo', 'Majestoso'], ['Palmeiras', 'São Paulo', 'Choque-Rei'], ['Santos', 'Corinthians', 'Clássico Alvinegro'], ['Santos', 'Palmeiras', 'Clássico da Saudade'], ['Santos', 'São Paulo', 'San-São'],
+  ['Grêmio', 'Internacional', 'Gre-Nal'], ['Atlético-MG', 'Cruzeiro', 'Clássico Mineiro'], ['Bahia', 'Vitória', 'Ba-Vi'], ['Athletico-PR', 'Coritiba', 'Atletiba'], ['Ceará', 'Fortaleza', 'Clássico-Rei'], ['Remo', 'Paysandu', 'Re-Pa'],
+  ['Sport', 'Náutico', 'Clássico dos Clássicos'], ['Sport', 'Santa Cruz', 'Clássico das Multidões'], ['Náutico', 'Santa Cruz', 'Clássico das Emoções'], ['Guarani', 'Ponte Preta', 'Dérbi Campineiro'], ['Avaí', 'Figueirense', 'Clássico da Capital'], ['Juventude', 'Caxias', 'Ca-Ju'], ['Goiás', 'Vila Nova', 'Clássico Goiano'], ['América-MG', 'Atlético-MG', 'Clássico das Multidões Mineiro'],
+  ['Liverpool', 'Everton', 'Dérbi de Merseyside'], ['Manchester United', 'Manchester City', 'Dérbi de Manchester'], ['Arsenal', 'Tottenham', 'Dérbi do Norte de Londres'], ['Manchester United', 'Liverpool', 'Clássico do Noroeste'], ['Newcastle', 'Sunderland', 'Dérbi Tyne-Wear'],
+  ['Real Madrid', 'Barcelona', 'El Clásico'], ['Real Madrid', 'Atlético de Madrid', 'Dérbi de Madri'], ['Sevilla', 'Real Betis', 'Dérbi Sevilhano'], ['Barcelona', 'Espanyol', 'Dérbi Barcelonês'], ['Athletic Club', 'Real Sociedad', 'Dérbi Basco'],
+  ['Milan', 'Inter', 'Derby della Madonnina'], ['Roma', 'Lazio', 'Derby della Capitale'], ['Juventus', 'Torino', 'Derby della Mole'], ['Juventus', 'Inter', "Derby d'Italia"], ['Genoa', 'Sampdoria', 'Derby della Lanterna'],
+  ['Boca Juniors', 'River Plate', 'Superclásico'], ['Racing Club', 'Independiente', 'Clásico de Avellaneda'], ['Rosario Central', "Newell's Old Boys", 'Clásico Rosarino'], ['Estudiantes de La Plata', 'Gimnasia La Plata', 'Clásico Platense'], ['San Lorenzo', 'Huracán', 'Clásico de Barrio'],
+  ['Bayern de Munique', 'Borussia Dortmund', 'Der Klassiker'], ['Borussia Dortmund', 'Schalke 04', 'Revierderby'], ['Hamburger SV', 'FC St. Pauli', 'Dérbi de Hamburgo'], ['1. FC Köln', 'Borussia Mönchengladbach', 'Dérbi do Reno'],
+  ['Paris Saint-Germain', 'Olympique de Marseille', 'Le Classique'], ['Olympique Lyonnais', 'AS Saint-Étienne', 'Derby du Rhône'],
+  ['Benfica', 'Sporting CP', 'Dérbi de Lisboa'], ['Benfica', 'FC Porto', 'O Clássico'], ['FC Porto', 'Sporting CP', 'Clássico'], ['SC Braga', 'Vitória de Guimarães', 'Dérbi do Minho'],
+  ['Ajax', 'Feyenoord', 'De Klassieker'], ['PSV Eindhoven', 'Ajax', 'De Topper'], ['Galatasaray', 'Fenerbahçe', 'Dérbi Intercontinental'], ['Fenerbahçe', 'Beşiktaş', 'Dérbi de Istambul'], ['Galatasaray', 'Beşiktaş', 'Dérbi de Istambul'],
+  ['Club Brugge', 'Anderlecht', 'De Topper belga'], ['Club Brugge', 'Cercle Brugge', 'Dérbi de Bruges'], ['Anderlecht', 'Standard de Liège', 'Le Clasico belga']];
+const DMAP = new Map(DERBY_NAMES.flatMap(([a, b, n]) => [[a + '|' + b, n], [b + '|' + a, n]]));
+export function derbyName(G, a, b) { const A = G.clubs[a], B = G.clubs[b]; if (!A || !B) return null; const n = DMAP.get(A.key + '|' + B.key); if (n) return n; return isDerby(G, a, b) ? 'Clássico' : null; }
 export function isDerby(G, a, b) {
-  const A = G.clubs[a], B = G.clubs[b]; if (!A || !B || A.country !== B.country) return false;
+  const A = G.clubs[a], B = G.clubs[b]; if (!A || !B) return false; if (DMAP.has(A.key + '|' + B.key)) return true; if (A.country !== B.country) return false;
   if (A.city && A.city === B.city && A.league && B.league && Math.abs(A.rep - B.rep) < 30) return true;
   return CROSS.some(([x, y]) => (x === A.key && y === B.key) || (y === A.key && x === B.key));
 }
@@ -269,6 +285,7 @@ export function requestBuild(G, kind) {
 export function devMul(G, p, c) {
   if (!c) return 1;
   let m = 0.84 + (c.infra?.ct || 2) * 0.06;
+  if (p.mentor != null) { const mt = G.players[p.mentor]; if (mt && mt.club === p.club) m *= 1.12; else p.mentor = null; }
   if (p.per === 'Profissional') m *= 1.1; else if (p.per === 'Promessa') m *= p.playedW ? 1.18 : 1.05; else if (p.per === 'Individualista') m *= 0.95;
   if (p.u20) m *= 0.9 + (c.infra?.base || 2) * 0.05;
   if (p.pos === 'GOL') m *= 0.92 + staffQ(G, c, 'gol') * 0.012;
@@ -532,6 +549,23 @@ function squadEvent(G, c, sq, key) {
   // perdeu a motivação
   if (ok('mot') && (p = sq.find((x) => x.mor < 32 && key.has(x.id) && pcd(x, 'mot')))) return fire('mot', p, `😔 ${p.n} perdeu a motivação`, `${p.n} anda desanimado nos treinos (moral ${Math.round(p.mor)}).`,
     [{ l: 'Conversa individual de incentivo', act: 'incentivo' }, { l: 'Dar alguns dias de folga', fx: { pmor: 10, pfit: 10, chem: -1 } }, { l: 'Cobrar publicamente', fx: { pmor: -8, prel: -10, mor: 2 } }], 0);
+  // 8.0: personalidades no vestiário
+  // o líder chama o grupo depois de derrotas
+  const ld = sq.find((x) => x.per === 'Líder' && key.has(x.id) && x.mor >= 45);
+  if (ok('lider', 8) && ld && /DD$/.test(form)) { cd.sq = G.t; cd.e_lider = G.t; for (const x of sq) x.mor = clamp(x.mor + 4, 0, 100); c.chem = clamp(c.chem + 3, 0, 100); msg(G, ld.n, `🧢 ${ld.n} reuniu o grupo`, `Depois das derrotas, ${ld.n} (líder do elenco) chamou todo mundo para uma conversa sem o técnico. O clima melhorou e o time promete reação.`); return; }
+  // veterano quer ser mentor de uma promessa
+  if (ok('mentor', 20)) { const vet = sq.find((x) => (x.per === 'Experiente' || (x.age >= 30 && x.per === 'Profissional')) && pcd(x, 'mentor')); const grp = (q) => (q === 'GOL' ? 'G' : ['ZAG', 'LD', 'LE', 'VOL'].includes(q) ? 'D' : ['MC', 'MEI'].includes(q) ? 'M' : 'A');
+    const kid = vet && sq.find((x) => x.age <= 21 && x.pot >= x.ovr + 6 && x.mentor == null && grp(x.pos) === grp(vet.pos));
+    if (kid) return fire('mentor', vet, `🎓 ${vet.n} quer apadrinhar ${kid.n}`, `${vet.n} (${vet.age} anos, ${vet.per.toLowerCase()}) se ofereceu para ser o mentor do jovem ${kid.n} (${kid.age} anos, ${kid.pos}). Com um padrinho no elenco, o garoto evolui mais rápido.`,
+      [{ l: 'Apoiar: os dois treinam juntos', act: 'mentor', mid: kid.id }, { l: 'Agora não, cada um no seu canto', fx: { pmor: -3 } }], 0); }
+  // individualista reclama que não recebe a bola
+  const ind = sq.find((x) => x.per === 'Individualista' && key.has(x.id) && x.mor < 60 && pcd(x, 'indiv'));
+  if (ok('indiv', 14) && ind && /D/.test(form.slice(-2))) return fire('indiv', ind, `😤 ${ind.n} reclama que não recebe a bola`, `${ind.n} disse no vestiário que o time “esquece” dele em campo e que, se a bola chegasse, o resultado seria outro. Parte do elenco não gostou.`,
+    [{ l: 'Dar mais liberdade a ele no ataque', fx: { pmor: 12, prel: 6, chem: -3 } }, { l: 'Conversar em particular', fx: { pmor: 5, prel: 4 } }, { l: 'Cobrar na frente do grupo', fx: { pmor: -8, prel: -8, chem: 3 } }], 1);
+  // temperamental perde a cabeça no treino
+  const tmp = sq.find((x) => x.per === 'Temperamental' && x.mor < 45 && pcd(x, 'temp'));
+  if (ok('temp', 16) && tmp && Math.random() < 0.35) return fire('temp', tmp, `💢 ${tmp.n} perdeu a cabeça no treino`, `${tmp.n} discutiu com o preparador físico e chutou a bola para longe. O grupo ficou esperando a sua reação.`,
+    [{ l: 'Multar e afastar por um jogo', fx: { pmor: -10, prel: -10, chem: 4 }, act: 'afastar' }, { l: 'Conversar e passar pano', fx: { pmor: 4, chem: -3 } }, { l: 'Deixar para lá', fx: { chem: -2 } }], 1);
   // relação melhora (positivo, sem decisão)
   if (ok('elo', 12) && (p = sq.find((x) => x.rel > 78 && x.bw === 0 && x.st.j > 5 && pcd(x, 'elo')))) { cd.e_elo = G.t; p.evT = G.t; p.mor = clamp(p.mor + 5, 0, 100); msg(G, p.n, `🤝 ${p.n} elogia o treinador`, `Em entrevista, ${p.n} disse que vive seu melhor momento e agradeceu a confiança do treinador. O elenco gostou.`); c.chem = clamp(c.chem + 2, 0, 100); }
 }
@@ -581,6 +615,8 @@ export function resolveDecision(G, m, i, auto) {
     case 'punir': for (const id of [o.a, o.b]) { const x = G.players[id]; if (x) { x.mor = clamp(x.mor - 10, 0, 100); x.rel = clamp(x.rel - 4, 0, 100); } } c.chem = clamp(c.chem + 6, 0, 100); out = 'Multa aplicada. O elenco entendeu o recado.'; break;
     case 'apaziguar': if (Math.random() < 0.6 + (me.spec?.ge || 0) * 0.1) { c.chem = clamp(c.chem + 5, 0, 100); out = 'Os dois fizeram as pazes.'; } else { c.chem = clamp(c.chem - 3, 0, 100); out = 'A conversa não resolveu.'; } break;
     case 'firmeza': if (me.rep > 55 || c.board.conf > 60) { c.chem = clamp(c.chem + 2, 0, 100); out = 'Sua autoridade foi respeitada.'; } else { c.chem = clamp(c.chem - 6, 0, 100); if (P) P.rel = clamp(P.rel - 10, 0, 100); out = 'Parte do elenco ficou contra você.'; } break;
+    case 'mentor': { const K = G.players[o.mid]; if (K && K.club === c.id) { K.mentor = P.id; K.mor = clamp(K.mor + 6, 0, 100); P.rel = clamp(P.rel + 5, 0, 100); out = `${P.n} vai apadrinhar ${K.n}. O garoto vai evoluir mais rápido.`; } break; }
+    case 'afastar': P.sus = Math.max(P.sus || 0, 1); out = `${P.n} está fora do próximo jogo.`; break;
     case 'incentivo': if (Math.random() < 0.55 + P.rel / 200 + (me.spec?.mo || 0) * 0.08) { P.mor = clamp(P.mor + 18, 0, 100); P.rel = clamp(P.rel + 5, 0, 100); out = `${P.n} voltou animado.`; } else { P.mor = clamp(P.mor + 4, 0, 100); out = `${P.n} melhorou um pouco.`; } break;
     case 'pre': out = applyPre(G, o.k); break;
     case 'agRaise': if (P) { P.wage = o.w; out = `${P.n} recebeu o aumento: ${money(o.w)}/sem.`; } break;

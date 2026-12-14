@@ -142,7 +142,8 @@ function styleView(G, c, tact, R) {
       <div class="mx-band" id="mxband"></div>${dots.map((d, i) => `<i class="mx-dot ${LINE[d.pos]}" id="mxd${i}" style="left:${d.q.x}%;top:${d.q.y}%"></i>`).join('')}</div>
       <div class="mx-rings">${ring('Ataque', R.att, 'att')}${ring('Meio', R.ctl, 'ctl')}${ring('Defesa', R.def, 'def')}</div>
       <p class="xs mut" id="mxtip">${tipOf(tact)}</p></div>
-    <div class="mx-r-col">${knob('ment', 'Mentalidade', MENT, tact.ment ?? 1, '🧠')}${knob('press', 'Pressão', PRESS, tact.press ?? 1, '🔥')}${three.map(([k, d]) => knob(k, d.n, d.o, T3(tact, k), { tempo: '⏱️', larg: '↔️', linha: '📏', passe: '🎯', foco: '🧭', perda: '⚡', liber: '🎨' }[k] || '•')).join('')}
+    <div class="mx-r-col">${knob('ment', 'Mentalidade', MENT, tact.ment ?? 1, '🧠')}${knob('press', 'Pressão', PRESS, tact.press ?? 1, '🔥')}${three.map(([k, d]) => knob(k, d.n, d.o, T3(tact, k), { tempo: '⏱️', larg: '↔️', linha: '📏', passe: '🎯', foco: '🧭', perda: '⚡', liber: '🎨', forca: '🦵' }[k] || '•')).join('')}
+      <div class="mx-row"><div class="mx-h"><span>🧱 Formação sem a bola</span><b>${tact.formDef && FORMATIONS[tact.formDef] ? tact.formDef : 'Igual à com bola'}</b></div><div class="chips" style="margin-top:4px;flex-wrap:wrap;overflow:visible">${['', ...Object.keys(FORMATIONS)].map((f) => `<span class="chip ${(tact.formDef || '') === f ? 'on' : ''}" data-a="tfdef" data-v="${f}">${f || 'Igual'}</span>`).join('')}</div><div class="xs mut" style="margin-top:3px">Como o time se arruma quando perde a bola. Ex.: ataca no 4-3-3 e defende num 4-5-1.</div></div>
       <div class="mx-togs">${two.map(([k, d]) => tog(k, d)).join('')}</div>
       <div class="card flat" style="margin-top:8px"><h3>Táticas salvas</h3>${[0, 1, 2].map((i) => { const P = (c.presets ||= [])[i]; return `<div class="li"><span class="grow"><b>${P ? esc(P.n) : `Espaço ${i + 1}`}</b>${P ? ` <span class="xs mut">${P.t.form} · ${MENT[P.t.ment]}</span>` : ''}</span>${P ? `<button class="btn sm" data-a="preload" data-v="${i}">Carregar</button>` : ''}<button class="btn sm" data-a="presave" data-v="${i}">Salvar aqui</button></div>`; }).join('')}</div></div></div>`;
 }
@@ -166,6 +167,7 @@ H.tslide = (v, el) => {
   try { window.PSFX?.('tick'); } catch {}
   refreshStyle(); clearTimeout(svT); svT = setTimeout(() => save(), 400);
 };
+H.tfdef = (v) => { const { tact } = mySide(); if (v && FORMATIONS[v]) tact.formDef = v; else delete tact.formDef; render(); save(); };
 H.ttog = (k) => { const { tact } = mySide(); tact[k] = T3(tact, k) ? 0 : 1; render(); save(); };
 const _ar = S.afterRender; S.afterRender = () => { try { _ar?.(); } catch {} if (document.getElementById('mxpitch')) refreshStyle(); };
 

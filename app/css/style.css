@@ -1540,3 +1540,29 @@ textarea.need { border-color: #ff5a5f !important; box-shadow: 0 0 0 3px #ff5a5f3
 .ban-galaxia::after { background: radial-gradient(1.5px 1.5px at 22% 55%, #fff, transparent), radial-gradient(1.5px 1.5px at 66% 40%, #fff, transparent), radial-gradient(2px 2px at 84% 75%, #fff, transparent); animation: banNeon 2.4s ease-in-out infinite; }
 .ban-fx, .ban-fw, .ban-rain, .ban-bolt { z-index: 0 !important; }
 .flg{display:inline-block;border-radius:2px;overflow:hidden;flex:none;vertical-align:-2px;box-shadow:0 0 0 .5px rgba(0,0,0,.3)}
+/* 8.0: licenças de treinador */
+.lic-row{display:flex;gap:6px;margin-top:4px}
+.lic{flex:1;border-radius:10px;padding:8px 4px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.lic b{display:block;font-size:17px;font-weight:900;opacity:.5}
+.lic small{display:block;font-size:10px;min-height:12px;opacity:.8}
+.lic.ok{background:linear-gradient(160deg,rgba(47,224,138,.22),rgba(47,224,138,.06));border-color:rgba(47,224,138,.45)}
+.lic.ok b{opacity:1;color:var(--ac,#2fe08a)}
+.lic.cur{border-color:var(--gold,#f5c542);border-style:dashed}
+
+/* 8.0: moldura exclusiva Criador de Datapack */
+.F-ex_datapack .avx-ring { background: conic-gradient(#2fe08a, #0b1210 18%, #2fe08a 33%, #f4c542 50%, #0b1210 66%, #f4c542 83%, #2fe08a); animation: frSpin 3s linear infinite; box-shadow: 0 0 0 calc(var(--s) * .03) #2fe08a, 0 0 calc(var(--s) * .32) #2fe08a99; }
+.F-ex_datapack .fd-rib { background: linear-gradient(90deg, #0b1210, #2fe08a, #f4c542, #2fe08a, #0b1210); color: #031; text-shadow: 0 1px 0 #ffffff66; }
+
+/* 8.0: datapacks da comunidade */
+.dp-li{align-items:flex-start}
+.dp-li .col{display:flex;flex-direction:column}
+.pill.dp-of{background:linear-gradient(90deg,#2fe08a,#f4c542);color:#031;font-weight:900}
+.pill.dp-de{background:#4cc9f0;color:#021;font-weight:900}
+.dp-card{border:1px solid rgba(47,224,138,.35);background:linear-gradient(160deg,rgba(47,224,138,.12),transparent)}
+
+/* 8.0: como conheceu */
+.how-box{text-align:center}
+.how-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.how-b{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);color:inherit;font:inherit;cursor:pointer}
+.how-b span{font-size:26px}.how-b b{font-size:13px}
+.how-b:active,.how-b:hover{background:rgba(47,224,138,.18);border-color:rgba(47,224,138,.5)}

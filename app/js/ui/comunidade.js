@@ -2,7 +2,7 @@
 import { S, H, openSheet, closeSheet, replaceSheet, centerNote } from './app.js';
 import { esc } from '../util.js';
 export const WA = 'https://chat.whatsapp.com/C44zXTaeoOcJqcsTmjMAwX';
-export const VER = '7.0';
+export const VER = '8.0';
 export function openLink(u) { try { if (window.PranchetaNative?.openUrl) { window.PranchetaNative.openUrl(u); return; } } catch {} window.open(u, '_blank'); }
 function device() { const ua = navigator.userAgent; const a = ua.match(/Android [\d.]+/)?.[0] || (/(iPhone|iPad)/.test(ua) ? 'iOS' : 'Navegador'); const mdl = ua.match(/; ([^;)]+) Build/)?.[1] || ''; let b = ''; try { b = window.PranchetaNative?.versionCode ? ' build ' + window.PranchetaNative.versionCode() : ''; } catch {} return `${a}${mdl ? ' · ' + mdl : ''} · Prancheta ${VER}${b}`; }
 export function comuHtml() {
@@ -55,3 +55,21 @@ H.vidopen = () => {
 H.vidyt = () => { const v = videoInfo(); if (v?.yt) openLink(v.yt); };
 // abre sozinho uma vez quando a pessoa entra numa versão nova que tem vídeo
 export function videoFirstTime() { const v = videoInfo(); if (!v) return; let seen = ''; try { seen = localStorage.getItem('prancheta.vid') || ''; } catch {} if (seen === (v.ver || VER)) return; setTimeout(() => { if (!document.querySelector('.sheet-wrap, .sheet')) H.vidopen(); }, 2200); }
+
+// ---------- 8.0: "Como você conheceu o Prancheta?" (uma vez só) ----------
+const HOW = [['tiktok', '🎵', 'TikTok'], ['youtube', '▶️', 'YouTube'], ['insta', '📸', 'Instagram'], ['amigo', '🤝', 'Um amigo'], ['whats', '💬', 'Grupo de WhatsApp'], ['loja', '🔎', 'Pesquisando na internet'], ['outro', '✨', 'Outro jeito']];
+export function howFirst() {
+  let done = ''; try { done = localStorage.getItem('prancheta.how') || ''; } catch {} if (done) return;
+  let tries = 0; const go = () => {
+    if (S.G) return; // só na tela inicial
+    if (document.querySelector('.sheet-wrap, .sheet, .modal-bg, #intro, .intro, #shoppage')) { if (++tries < 30) setTimeout(go, 3000); return; } // espera o outro aviso fechar
+    openSheet(`<div class="how-box"><div class="cm-big">👋</div><h2>Como você conheceu o Prancheta?</h2><p class="sm mut">Responde rapidinho: ajuda a gente a saber onde chamar mais técnicos.</p>
+      <div class="how-grid">${HOW.map(([k, ic, t]) => `<button class="how-b" data-a="howpick" data-v="${k}"><span>${ic}</span><b>${t}</b></button>`).join('')}</div>
+      <button class="btn ghost sm blk" style="margin-top:8px" data-a="howpick" data-v="-">Prefiro não dizer</button></div>`);
+  }; setTimeout(go, 2600);
+}
+H.howpick = (v) => {
+  try { localStorage.setItem('prancheta.how', v || '-'); } catch {}
+  if (v && v !== '-') { const L = window.LumbraAnalytics; try { L?.event('conheceu_' + v, {}); } catch {} try { if (L?.api && L.uid) L.api('PUT', `pr/how/${L.uid}`, { o: v, t: { '.sv': 'timestamp' } }).catch(() => {}); } catch {} }
+  closeSheet(); if (v && v !== '-') centerNote('Valeu! 💚', 1400);
+};

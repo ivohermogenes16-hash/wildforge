@@ -1,6 +1,6 @@
 import { agentWageMul, agentBlock, onTransfer, onSellYouth, onRelease, aiBudgetMul } from './universe.js';
 import { clamp, ri, rf, rnd, pick, money, shuffle } from '../util.js';
-import { playerValue, playerWage } from './econ.js';
+import { playerValue, playerWage, SEASON_WEEKS } from './econ.js';
 import { QUOTA } from './world.js';
 import { staffQ, tl } from './life.js';
 import { queueDeal, swapValue } from './market2.js';
@@ -298,4 +298,27 @@ export function scoutSearch(G, f) {
   }
   out.sort((a, b) => b.ovr - a.ovr || a.age - b.age);
   return out.slice(0, 80);
+}
+
+// 8.0: renovação automática (opção da carreira). Renova até ~6 meses antes do fim do contrato, dentro do teto salarial.
+export function autoRenewWeek(G, msgFn) {
+  const me = G.me; if (!me?.autoRen || !me.job || me.job.youth) return;
+  const W = G.week; if (W !== SEASON_WEEKS - 23 && W !== SEASON_WEEKS - 10) return;
+  const c = G.clubs[me.job.cid]; if (!c) return; const key = G.year * 100 + W; if (me.arDone === key) return; me.arDone = key;
+  const ok = [], hi = [], skip = [];
+  const cand = G.players.filter((p) => p && p.club === c.id && !p.u20 && !p.loan && p.con <= G.year).sort((a, b) => b.ovr - a.ovr);
+  for (const p of cand) {
+    if (p.lst || p.noRen) { skip.push(p); continue; }
+    if (p.age >= 34 || (p.age >= 31 && p.ovr < 68)) { skip.push(p); continue; } // veterano em queda
+    if ((p.st?.j || 0) < 3 && W >= SEASON_WEEKS - 10 && p.age >= 24) { skip.push(p); continue; } // quase não jogou
+    const d = renewDemand(G, p); const yrs = p.age >= 31 ? 1 : p.age >= 28 ? 2 : 3;
+    if (weeklyWages(G, c.id) - p.wage + d > wageBudget(G, c) * 1.15 && d > 2000) { hi.push([p, d]); continue; }
+    const r = renew(G, p, d, yrs); if (r.ok) ok.push([p, d, yrs]); else hi.push([p, d]);
+  }
+  if (!ok.length && !hi.length) return;
+  const L = (a, f) => a.slice(0, 8).map(f).join('\n') + (a.length > 8 ? `\n… e mais ${a.length - 8}` : '');
+  msgFn(G, 'Departamento de futebol', `📄 Renovação automática: ${ok.length} renovado${ok.length === 1 ? '' : 's'}`,
+    (ok.length ? `Renovados:\n${L(ok, ([p, d, y]) => `✅ ${p.n} (${p.pos}, ${p.ovr}) até ${p.con} · ${money(d)}/sem`)}` : 'Nenhum contrato renovado agora.')
+    + (hi.length ? `\n\nPedem acima do teto salarial (renove na mão se quiser):\n${L(hi, ([p, d]) => `⚠️ ${p.n} quer ${money(d)}/sem`)}` : '')
+    + (skip.length ? `\n\nNão renovados (à venda, marcados "não renovar", veteranos ou sem jogar): ${skip.slice(0, 6).map((p) => p.n).join(', ')}${skip.length > 6 ? '…' : ''}` : ''));
 }

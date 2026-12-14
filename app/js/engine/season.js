@@ -56,6 +56,14 @@ function scheduleRR(G, comp, double, weekSpan, slot) {
   comp.games = double ? (comp.groups[0].length - 1) * 2 : comp.groups[0].length - 1;
 }
 
+// 8.0: clube fundado no meio do ano já joga a várzea na mesma temporada (turno único nas semanas que sobram)
+export function startAmateurNow(G) {
+  if (G.comps.AMA) return false;
+  const ama = G.clubs.filter((c) => c && c.league === 'AMA').map((c) => c.id); if (ama.length < 4) return false;
+  const w0 = (G.week || 0) + 1, w1 = SEASON_WEEKS - 2; if (w1 - w0 < ama.length) return false;
+  const ca = newComp({ id: 'AMA', kind: 'amateur', name: 'Liga Amadora (Várzea)', short: 'Várzea', country: 'BR', clubs: ama, groups: [ama], up: 1 });
+  scheduleRR(G, ca, false, [w0, w1], 1); G.comps.AMA = ca; return true;
+}
 // 5.1: o sub-20 do usuário pode ser de qualquer clube do jogo
 export function u20Clubs(G) {
   const base = G.clubs.filter((c) => c.league === 'BRA');

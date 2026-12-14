@@ -17,9 +17,9 @@ const ratingsOf = (G, club, lu) => { try { return ratings(G, club, lu.xi, 0, clu
 import { bigGame } from '../engine/life.js';
 import { PAUDIO, say } from './audio.js';
 import { socialAfterMatch } from '../engine/social.js';
-import { userMatchBonus, isDerby, pressBefore, pressAfter, pressDecision, staffQ, resolveDecision } from '../engine/life.js';
+import { userMatchBonus, isDerby, derbyName, pressBefore, pressAfter, pressDecision, staffQ, resolveDecision } from '../engine/life.js';
 
-let L = null;
+let L = null; window.__LV = () => L;
 
 // ---------- auxiliar técnico: analisa o adversário de verdade e sugere ajustes ----------
 function getReport(G, f, c, opp, lu, youth) {
@@ -62,7 +62,8 @@ export function preMatch(f) {
   const ana = staffQ(G, c, 'ana');
   const R = ratingsOf(G, opp, oppLu);
   const weak = R ? [['Ataque', R.att], ['Meio', R.ctl], ['Defesa', R.def]].sort((a, b) => a[1] - b[1])[0][0] : '';
-  openSheet(`${derby ? '<div class="derby">🔥 CLÁSSICO</div>' : ''}<div class="xs mut" style="text-align:center">${esc(comp.name)} · ${esc(fixPhase(f))} · ${wk(f.w)}</div>
+  const dname = derby ? derbyName(G, f.h, f.a) : null;
+  openSheet(`${derby ? `<div class="derby">🔥 ${dname && dname !== 'Clássico' ? 'CLÁSSICO · ' + esc(dname.toUpperCase()) : 'CLÁSSICO'}</div>` : ''}<div class="xs mut" style="text-align:center">${esc(comp.name)} · ${esc(fixPhase(f))} · ${wk(f.w)}</div>
   <div class="match-hero" style="margin:8px 0 12px"><div>${crest(hc, 56)}<div class="nm">${esc(hc.name)}</div></div><div class="vs">VS</div><div>${crest(ac, 56)}<div class="nm">${esc(ac.name)}</div></div></div>
   ${probs.length ? `<div class="hint bad row" style="margin-bottom:8px;gap:8px;align-items:center"><span class="grow">⚠️ Fora deste jogo: ${probs.map((p) => esc(shortName(p.n)) + (p.inj > 0 ? ' 🩹' : ' 🟥')).join(', ')}. Se você não trocar, o melhor reserva entra só nesta partida — sua escalação salva continua igual.</span><button class="btn sm" data-a="prelu">Trocar</button></div>` : ''}
   ${tired.length ? `<div class="hint warn row" style="margin-bottom:8px;gap:8px;align-items:center"><span class="grow">😮‍💨 Cansados: ${tired.map((p) => esc(shortName(p.n)) + ' ' + Math.round(p.fit) + '%').join(', ')}</span><button class="btn sm" data-a="poupar" data-v="${f.i}">🔁 Poupar</button></div>` : ''}
@@ -79,7 +80,7 @@ export function setupPc(f) {
   const G = S.G, pc = G.pc; pc._perf = null; window.__PCPERF?.(G, f); const side = f.h === pc.cid ? 0 : 1;
   const hc = G.clubs[f.h], ac = G.clubs[f.a]; const hl = lineupFor(G, hc, false), al = lineupFor(G, ac, false);
   const sd = (c, l) => ({ club: c, xi: l.xi.slice(), bench: l.bench.slice(), tact: { ...c.tact }, extra: 0 });
-  const comp = G.comps[f.c]; const n = [2, 4, 6][pc.set.lances ?? 1];
+  const comp = G.comps[f.c]; const n = [2, 3, 5][pc.set.lances ?? 1]; // 8.0: normal = 3 lances
   return { m: new LiveMatch(G, f, [sd(hc, hl), sd(ac, al)], { neutral: comp.kind === 'cont' && f.ko === comp.koWeeks.length - 1, pc: { id: pc.id, side, n } }), side };
 }
 export function setup(f) {
@@ -180,6 +181,7 @@ export function launchLive(f, m, side, hc, ac, done) {
   { const b = document.getElementById('lsp'); if (b) b.textContent = SET.speed + 'x'; const r = document.getElementById('lrp'); if (r) r.style.opacity = SET.replays ? 1 : 0.4; }
   L.onResize = () => L.viz.resize(); window.addEventListener('resize', L.onResize);
   addFeed({ t: 'ini' }); stats();
+  { const dn = derbyName(G, f.h, f.a); if (dn) { m.derby = dn; addFeed({ t: 'nar', txt: dn === 'Clássico' ? 'É clássico! Estádio pegando fogo.' : `É dia de ${dn}! Estádio pegando fogo.` }); } }
   L.raf = requestAnimationFrame(loop);
   if (m.pc) pcLiveInit();
 }
@@ -216,12 +218,22 @@ function pcChance(e, act, mate) {
   p += [0.08, 0, -0.08][pc.set.diff ?? 1] + (pc.train.bonus || 0) + (e.imp ? -0.03 : 0);
   return Math.max(0.05, Math.min(0.92, p));
 }
+// 8.0: chance real do lance quando acerta a barra (chute: 55–75% no verde, conforme finalização e distância)
+const SHOT = ['chutar', 'cabecear', 'driblar'], PASS = ['tocar', 'lancar', 'cruzar'];
+const SIT_B = { '1x1': 0.7, area: 0.68, cabof: 0.6, chute: 0.6, drible: 0.6, falta: 0.56, passe: 0.56, cruz: 0.56 };
+function pcGreen(e, a, mate) {
+  const G = S.G, pc = G.pc; const v = pc.at[PC_ACT[a]?.[2] || 'fis'] ?? 50; const df = pc.set.diff ?? 1;
+  if (e.def) return pcChance(e, a, mate) * 1.05;
+  if (SHOT.includes(a)) { let p = (SIT_B[e.sit] ?? 0.58) + (v - 60) / 100 * 0.35 + [0.05, 0, -0.06][df]; if (a === 'driblar' && e.sit !== '1x1') p -= 0.06; return Math.max(df === 2 ? 0.48 : 0.55, Math.min(df === 0 ? 0.82 : 0.75, p)); }
+  return Math.max(pcChance(e, a, mate) * 1.05, [0.75, 0.68, 0.6][df]);
+}
+function pcFinalP(e, a, mate, q) { const g = pcGreen(e, a, mate); return q >= 1 ? g : q >= 0.6 ? Math.max(0.22, g * 0.55) : Math.min(0.15, g * 0.2); }
 function doPcLance(e) {
   if (!L) return; const G = S.G, pc = G.pc, m = L.m; L.viz.paused = true; updPause(); L.pcN++;
   const w = document.getElementById('live'); const ov = document.createElement('div'); ov.className = 'pcl'; w.appendChild(ov);
   const sit = PC_SIT[e.sit] || ['LANCE DECISIVO', '']; const gkPick = ['defesa'].includes(e.sit);
   let left = 7, chosen = false;
-  const opts = e.acts.map((a) => { const A = PC_ACT[a] || ['•', a, 'fis']; const pr = pcChance(e, a); return `<button class="pcl-act" data-a="pclpick" data-v="${a}"><i>${A[0]}</i><b>${A[1]}</b><small>${gkPick ? 'adivinhe o canto' : Math.round(pr * 100) + '% de chance'}</small></button>`; }).join('');
+  const opts = e.acts.map((a) => { const A = PC_ACT[a] || ['•', a, 'fis']; const pr = pcGreen(e, a); return `<button class="pcl-act" data-a="pclpick" data-v="${a}"><i>${A[0]}</i><b>${A[1]}</b><small>${gkPick ? 'adivinhe o canto' : (SHOT.includes(a) && !e.def ? 'chance de gol ' : 'chance ') + Math.round(pr * 100) + '%'}</small></button>`; }).join('');
   ov.innerHTML = `<div class="pcl-top"><small>⏸ LANCE DECISIVO · ${L.pcN} · ${m.min}'</small><b>${sit[0]}</b><span>${sit[1]}${e.opp != null && !gkPick ? ` · marcação: ${esc(G.players[e.opp]?.n || '')}` : ''}</span></div>
    <div class="pcl-timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" id="pcltm"/></svg><em id="pclts">7</em></div>
    <div class="pcl-acts" id="pclacts">${opts}</div>`;
@@ -229,12 +241,12 @@ function doPcLance(e) {
   L.pcCur = { e, ov, tm, pick: (a) => { if (chosen) return; chosen = true; clearInterval(tm); if (['tocar', 'lancar', 'cruzar'].includes(a) && e.mates?.length > 1) pcMate(e, a, ov); else pcTiming(e, a, null, ov); } };
 }
 H.pclpick = (a) => L?.pcCur?.pick(a);
-function pcMate(e, a, ov) { const G = S.G; ov.querySelector('#pclacts').innerHTML = e.mates.map((id) => `<button class="pcl-act" data-a="pclmate" data-v="${id}"><i>👟</i><b>${esc(G.players[id]?.n || '')}</b><small>${Math.round(pcChance(e, a, id) * 100)}% · ${G.players[id]?.pos || ''}</small></button>`).join(''); ov.querySelector('.pcl-top span').textContent = 'Para quem vai a bola?'; L.pcCur.mate = (id) => pcTiming(e, a, +id, ov); }
+function pcMate(e, a, ov) { const G = S.G; ov.querySelector('#pclacts').innerHTML = e.mates.map((id) => `<button class="pcl-act" data-a="pclmate" data-v="${id}"><i>👟</i><b>${esc(G.players[id]?.n || '')}</b><small>${Math.round(pcGreen(e, a, id) * 100)}% · ${G.players[id]?.pos || ''}</small></button>`).join(''); ov.querySelector('.pcl-top span').textContent = 'Para quem vai a bola?'; L.pcCur.mate = (id) => pcTiming(e, a, +id, ov); }
 H.pclmate = (id) => L?.pcCur?.mate?.(id);
 function pcTiming(e, a, mate, ov) {
   const G = S.G; const k = PC_ACT[a]?.[2] || 'fis'; const v = G.pc.at[k] ?? 50; const zw = Math.max(24, Math.min(42, 26 + (v - 50) * 0.4)); // zona verde larga (mais fácil)
   const z0 = 50 - zw / 2;
-  ov.querySelector('#pclacts').innerHTML = `<div class="pcl-bar"><div class="pcl-z" style="left:${z0 - 12}%;width:${zw + 24}%"></div><div class="pcl-zg" style="left:${z0}%;width:${zw}%"></div><i id="pclmk"></i></div><button class="pcl-tap" data-a="pcltap">${PC_ACT[a]?.[0] || ''} ${['chutar'].includes(a) ? 'BATER!' : 'AGORA!'}</button><small class="pcl-hint">Toque quando o marcador estiver no verde</small>`;
+  ov.querySelector('#pclacts').innerHTML = `<div class="pcl-bar"><div class="pcl-z" style="left:${z0 - 12}%;width:${zw + 24}%"></div><div class="pcl-zg" style="left:${z0}%;width:${zw}%"></div><i id="pclmk"></i></div><button class="pcl-tap" data-a="pcltap">${PC_ACT[a]?.[0] || ''} ${['chutar'].includes(a) ? 'BATER!' : 'AGORA!'}</button><small class="pcl-hint">Toque no verde: ${e.sit === 'defesa' ? 'mais chance de defender' : (SHOT.includes(a) && !e.def ? 'chance de gol ' : 'chance de dar certo ') + Math.round(pcGreen(e, a, mate) * 100) + '%'}</small>`;
   const t0 = performance.now(); const per = Math.max(1350, 1800 - (v - 50) * 5); // marcador mais lento
   const mk = () => { const t = (performance.now() - t0) % (per * 2); return t < per ? t / per * 100 : 200 - t / per * 100; };
   let raf; const anim = () => { const x = mk(); const el = document.getElementById('pclmk'); if (el) el.style.left = x + '%'; raf = requestAnimationFrame(anim); }; anim();
@@ -244,7 +256,7 @@ function pcTiming(e, a, mate, ov) {
 H.pcltap = () => L?.pcCur?.tap?.();
 function pcResolve(e, a, mate, q, ov) {
   if (!L) return; const G = S.G, m = L.m;
-  let p = pcChance(e, a, mate) * (0.45 + 0.6 * q); // barra mais fácil de acertar, mas acertar não garante gol
+  let p = pcFinalP(e, a, mate, q); // 8.0: acertou o verde = 55–75% de gol
   if (e.sit === 'defesa') { const dir = Math.random(); const shot = dir < 0.4 ? 'canto_e' : dir < 0.6 ? 'meio' : 'canto_d'; p = shot === a ? Math.min(0.92, 0.55 + q * 0.3) : 0.12; L.pcShot = shot; }
   const ok = Math.random() < Math.max(0.04, Math.min(0.95, p));
   const out = m.resolvePc({ ok, act: a, mate });
@@ -256,11 +268,42 @@ function pcResolve(e, a, mate, q, ov) {
   setTimeout(() => { ov.remove(); if (L) { L.viz.paused = false; updPause(); L.pcCur = null; } }, 1600);
 }
 
+// 8.0: momentos do técnico ao vivo (no máx. 2 por jogo): o jogo para um instante e você decide na beira do campo
+function coachMoment() {
+  const m = L.m, s = L.side; if (s == null || m.auto || m.pend || L.viz.paused || m.min < 25 || m.min > 86 || (L.cmN || 0) >= 2 || m.min - (L.cmT ?? -99) < 18) return;
+  if (document.querySelector('#live .pcl, #live .cmom, #lqspop.on, .modal-bg')) return;
+  const G = S.G, sd = m.s[s], d = m.score[s] - m.score[1 - s]; const pos = m.st.pos[s] / ((m.st.pos[0] + m.st.pos[1]) || 1);
+  const nm = (id) => esc(G.players[id]?.n || '');
+  let mo = null;
+  const yel = m.ev.filter((e) => e.t === 'am' && e.side === s).map((e) => e.p).find((id) => sd.xi.includes(id) && !m.sent[s].has(id) && ['Temperamental', 'Individualista'].includes(G.players[id]?.per) && !(m.calm?.has(id)));
+  if (yel != null && m.min < 80 && Math.random() < 0.5) mo = { ic: '💢', t: `${nm(yel)} está pilhado`, d: 'Já tem amarelo e está discutindo com todo mundo. Pode ser expulso.', o: [['🔄', 'Tirar ele agora', 'sub'], ['🤫', 'Pedir calma', 'calm:' + yel], ['🤷', 'Deixar jogar', 'none']] };
+  else if (d < 0 && m.min >= 58 && Math.random() < 0.12) mo = { ic: '📣', t: `Perdendo aos ${m.min}'`, d: 'A torcida pede reação. O que você grita da beira do campo?', o: [['⚔️', 'Todos ao ataque!', 'tact:ataque'], ['🧘', 'Calma, joguem simples', 'calma'], ['🔄', 'Mexer no time', 'sub']] };
+  else if (d === 1 && m.min >= 72 && Math.random() < 0.12) mo = { ic: '⏱️', t: `Vencendo por 1 aos ${m.min}'`, d: 'O adversário vai vir com tudo. E agora?', o: [['🛡️', 'Segurar o resultado', 'tact:segurar'], ['⚡', 'Matar no contra-ataque', 'tact:contra'], ['🤷', 'Manter como está', 'none']] };
+  else if (pos < 0.4 && m.min >= 25 && m.min <= 60 && Math.random() < 0.08) mo = { ic: '📋', t: 'Eles estão dominando o meio', d: `Só ${Math.round(pos * 100)}% de posse para o seu time. Como reagir?`, o: [['🔥', 'Pressão total', 'tact:pressao'], ['🧱', 'Fechar a casinha', 'fechar'], ['🤷', 'Esperar o intervalo', 'none']] };
+  if (!mo) return;
+  L.cmN = (L.cmN || 0) + 1; L.cmT = m.min; L.viz.paused = true; updPause();
+  const w = document.getElementById('live'); const ov = document.createElement('div'); ov.className = 'pcl cmom'; w.appendChild(ov);
+  ov.innerHTML = `<div class="pcl-top"><small>🧑‍💼 MOMENTO DO TÉCNICO · ${m.min}'</small><b>${mo.ic} ${mo.t}</b><span>${mo.d}</span></div><div class="pcl-timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" class="bg"/><circle cx="22" cy="22" r="19" class="fg" id="cmtm"/></svg><em id="cmts">10</em></div>
+   <div class="pcl-acts">${mo.o.map(([ic, l, k]) => `<button class="pcl-act" data-a="cmpick" data-v="${k}"><i>${ic}</i><b>${l}</b></button>`).join('')}</div>`;
+  let left = 10; L.cmTm = setInterval(() => { left -= 0.1; const c = document.getElementById('cmtm'); if (c) c.style.strokeDashoffset = 119 * (1 - left / 10); const t = document.getElementById('cmts'); if (t) t.textContent = Math.ceil(Math.max(0, left)); if (left <= 0) H.cmpick(mo.o[mo.o.length - 1][2]); }, 100);
+}
+H.cmpick = (k) => {
+  if (!L) return; clearInterval(L.cmTm); document.querySelector('#live .cmom')?.remove(); const m = L.m, sd = m.s[L.side]; const G = S.G;
+  let txt = '';
+  if (k.startsWith('tact:')) { const sh = SHOUTS[k.slice(5)]; Object.assign(sd.tact, sh[1]); txt = sh[0].replace(/^\S+ /, '') + '!'; }
+  else if (k.startsWith('calm:')) { const id = +k.slice(5); (m.calm ||= new Set()).add(id); const p = G.players[id]; if (p) p.mor = Math.min(100, p.mor + 3); txt = `Você chamou ${p?.n || 'o jogador'} e pediu calma.`; }
+  else if (k === 'calma') { sd.extra = (sd.extra || 0) + 0.6; txt = 'O time respirou e voltou a tocar a bola.'; }
+  else if (k === 'fechar') { Object.assign(sd.tact, { ment: 0, linha: 0, press: 1 }); txt = 'Time recuado, linhas juntas.'; }
+  else if (k === 'sub') { L.viz.paused = false; updPause(); H.ltact(); return; }
+  else txt = 'Você preferiu não mexer.';
+  if (txt) { addFeed({ t: 'nar', txt: `Beira do campo: ${txt}` }); toast(txt, 2200); }
+  L.viz.paused = false; updPause();
+};
 function loop(now) {
   if (!L) return;
   const dt = (now - L.last) / 1000; L.last = now;
   L.viz.update(dt); L.viz.draw();
-  if (L.m.min !== L.lastMin) { L.lastMin = L.m.min; narrate(); qsRefresh(); stats(); if (L.m.pc) pcChip(); }
+  if (L.m.min !== L.lastMin) { L.lastMin = L.m.min; narrate(); qsRefresh(); stats(); if (L.m.pc) pcChip(); else coachMoment(); }
   if (L.narT && now > L.narT) { const n = document.getElementById('lnar'); if (n) n.classList.remove('on'); L.narT = 0; }
   const mn = document.getElementById('lmin'); if (mn) mn.textContent = `${L.m.min}'`;
   const tp = document.getElementById('ltlp'); if (tp) tp.style.width = Math.min(100, L.m.min / 90 * 100) + '%';
@@ -304,7 +347,7 @@ H.halftalk = (k) => {
   if (!L) return; const sd = L.m.s[L.side]; const d = L.halfCtx || 0;
   const good = { elogiar: d > 0 ? 0.8 : d === 0 ? 0.2 : -0.4, cobrar: d < 0 ? 0.7 : d === 0 ? 0.3 : -0.5, acalmar: d === 0 ? 0.5 : d > 0 ? 0.4 : 0.1, motivar: d <= 0 ? 0.6 : 0.2, tatica: 0.35 }[k] ?? 0;
   sd.extra = (sd.extra || 0) + good; const r = good > 0.5 ? 'O time voltou ligado! 🔥' : good > 0.15 ? 'Os jogadores concordaram com a cabeça.' : good > -0.2 ? 'Reação morna no vestiário.' : 'Alguns jogadores não gostaram do tom… 😬';
-  closeSheet(); toast(r, 2600);
+  closeSheet(); toast(r, 2600); if (L && L.m.min >= 45) { L.viz.paused = false; updPause(); } // 8.0: volta o 2º tempo sozinho depois da conversa
 };
 // gritos da beira do campo: mudam a tática na hora
 const SHOUTS = { ataque: ['⚔️ Todos ao ataque', { ment: 2, press: 2, linha: 2, tempo: 2 }], segurar: ['🛡️ Segurar o resultado', { ment: 0, press: 1, linha: 0, cera: 1, tempo: 0 }], pressao: ['🔥 Pressão total', { press: 2, perda: 2, linha: 2 }], contra: ['⚡ Jogar no contra-ataque', { ment: 0, contra: 1, linha: 0 }], calma: ['🧊 Calma, toca a bola', { tempo: 0, passe: 0, ment: 1 }] };
@@ -407,7 +450,7 @@ function updPause() { const b = document.getElementById('lpb'); if (b) b.textCon
 H.lnames = () => { L.viz.names = !L.viz.names; };
 H.lpause = () => { L.viz.paused = !L.viz.paused; updPause(); };
 H.lspeed = () => { const v = L.viz; v.speed = v.speed === 1 ? 2 : v.speed === 2 ? 4 : v.speed === 4 ? 8 : 1; document.getElementById('lsp').textContent = v.speed + 'x'; };
-H.lskip = () => { if (!L || L.m.done) return; document.querySelector('.pcht')?.remove(); for (const sd of L.m.s) sd.user = false; if (L.m.pc) { L.m.auto = true; const c = L.pcCur; if (c) { clearInterval(c.tm); c.stop?.(); } L.pcCur = null; document.querySelectorAll('#live .pcl').forEach((x) => x.remove()); L.viz.paused = false; } L.viz.skipToEnd(); document.getElementById('lsc').textContent = `${L.m.score[0]} – ${L.m.score[1]}`; };
+H.lskip = () => { if (!L || L.m.done) return; document.querySelector('.pcht')?.remove(); clearInterval(L.cmTm); if (document.querySelector('#live .cmom')) { document.querySelectorAll('#live .cmom').forEach((x) => x.remove()); L.viz.paused = false; } for (const sd of L.m.s) sd.user = false; if (L.m.pc) { L.m.auto = true; const c = L.pcCur; if (c) { clearInterval(c.tm); c.stop?.(); } L.pcCur = null; document.querySelectorAll('#live .pcl').forEach((x) => x.remove()); L.viz.paused = false; } L.viz.skipToEnd(); document.getElementById('lsc').textContent = `${L.m.score[0]} – ${L.m.score[1]}`; };
 
 H.ltact = () => { if (!L) return; openLiveBoard(L, { updPause, addFeed, notice: (t) => toast(t) }); };
 H.ltactOld = () => {

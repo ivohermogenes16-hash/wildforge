@@ -186,6 +186,7 @@ function shopHtml() {
     const top = ['fr_lenda', 'em_dragao', 'ban_fogos', 'g_fogo', 'fr_neon', 'em_fenix', 'em_coroa', 'ban_ouro'].map(item);
     body = `${ev ? `<div class="sh-ev" style="--e1:${EVENTS[ev.theme]?.c || '#f4c542'};--e2:${EVENTS[ev.theme]?.c2 || '#0b1210'}"><div class="grow"><small>EVENTO · termina ${new Date(ev.to).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small><b>${esc(ev.name)}</b><span class="xs">Itens que só aparecem durante o evento</span></div><button class="btn sm" data-a="evopen">Missões</button></div>${grid(evItems)}` : ''}
     ${promoCard()}
+    <button class="btn blk" style="margin:8px 0" data-a="rcode">🎟️ Resgatar código</button>
     <div class="sh-hero"><div class="sh-hero-av">${cavatar({ ...lookNow(), n: nickName() }, 92)}</div><div class="grow"><small>SEU VISUAL</small><b>${esc(nickName())}</b><div>${titleTag(lookNow().tit)}</div><div class="xs mut" style="margin-top:4px">Moldura, emblema, faixa e título aparecem no ranking, no Desafio, na liga e no seu card.</div></div></div>
     <h3>Mais desejados</h3>${grid(top)}
     <h3>Kits</h3><div class="kit-row">${KITS.map((k) => `<div class="kit"><div class="kit-p">${k.items.map((id) => `<span>${preview(item(id), lookNow(), nickName(), 46)}</span>`).join('')}</div><b>${k.n}</b><small>${k.items.map((id) => item(id).n).join(' + ')} + ${k.pf} Pranfixas</small>${payUrl() ? `<button class="btn pri sm" data-a="pfbuy" data-v="${k.id}">${brl(k.brl)} no Pix</button>` : '<span class="xs mut">Em breve</span>'}</div>`).join('')}</div>`;
@@ -301,3 +302,25 @@ function titleCta(t, tries = 0) {
   openSheet(`<div class="tcta"><div class="tcta-cup">🏆</div><small>CAMPEÃO</small><h2>${esc(t.c)}</h2><p class="sm mut">Esse título já conta no ranking geral e nos pontos da sua temporada online.</p><div class="row" style="gap:8px"><button class="btn pri grow" data-a="tcta" data-v="rank">Ver minha posição no ranking</button><button class="btn grow" data-a="tcta" data-v="card">Compartilhar card</button></div></div>`);
 }
 H.tcta = (v) => { closeSheet(); if (v === 'rank') H.tonline('rank'); else { H.tonline('perfil'); setTimeout(() => H.onshare?.(), 400); } };
+
+// 8.0: códigos de resgate de uso único (moldura + título exclusivos "Criador de Datapack")
+function cy(str, seed) { let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed; for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0'); }
+const codeHash = (c) => cy('PRANCHETA:' + c, 7) + cy(c + ':LUMBRA', 91);
+const RCODES = { '1fabe5797651311e74922b7ad0e4': ['ex_datapack', 'tit_datapack'], '10329992a9d9860c4c15a33f2a0b': ['ex_datapack', 'tit_datapack'], '0ee01184865f9e1966f384f912e3': ['ex_datapack', 'tit_datapack'] };
+H.rcode = () => openSheet(`<h2>🎟️ Resgatar código</h2><p class="sm mut">Digite o código que você recebeu da Lumbra Games. Cada código só pode ser usado uma vez.</p><input id="rcin" maxlength="20" placeholder="DATA-XXXX-XXXX" style="width:100%;text-transform:uppercase;letter-spacing:2px;font-weight:800;text-align:center;font-size:18px;padding:12px" autocomplete="off"><button class="btn pri blk big" style="margin-top:10px" data-a="rcodego">Resgatar</button><div id="rcmsg" class="sm" style="margin-top:8px;min-height:18px"></div>`);
+H.rcodego = async () => {
+  const el = document.getElementById('rcmsg'); const say = (t, ok) => { if (el) { el.textContent = t; el.style.color = ok ? 'var(--ac2,#2fe08a)' : '#ff8a8a'; } };
+  let c = (document.getElementById('rcin')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.startsWith('DATA') && c.length === 12) c = `DATA-${c.slice(4, 8)}-${c.slice(8)}`;
+  const h = codeHash(c); const items = RCODES[h]; if (!items) { say('Código inválido. Confira as letras e os números.'); return; }
+  if (items.every((id) => owns(id))) { say('Você já resgatou esse prêmio. ✔', true); return; }
+  const L = window.LumbraAnalytics; if (!L?.api) { say('Precisa de internet para resgatar.'); return; }
+  say('Verificando…', true);
+  try {
+    const cur = await L.api('GET', `rc/${h}`); const uid = L.uid; if (!uid) throw new Error('sem login');
+    if (cur && cur !== uid) { say('Esse código já foi usado por outra pessoa.'); return; }
+    if (!cur) await L.api('PUT', `rc/${h}`, uid);
+    for (const id of items) grant(id); W.eq.fr = items[0]; if (items[1]) W.eq.tit = items[1]; wsave();
+    try { L.event('codigo_resgatado', { i: items[0] }); } catch {}
+    closeSheet(); centerNote('🎉 Código resgatado! Moldura e título "Criador de Datapack" já estão no seu perfil.');
+  } catch (e) { say(/401|403|denied/i.test(String(e)) ? 'Esse código já foi usado.' : 'Sem conexão agora. Tente de novo daqui a pouco.'); }
+};

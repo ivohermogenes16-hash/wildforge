@@ -6,7 +6,8 @@ import { setupU20 } from './season.js';
 import { createWorld, makePlayer, genName, buildU20, clubLevel, START_YEAR, newFin, initFinances, QUOTA } from './world.js';
 import { setupSeason, progressComps, recordResult, standings, koWinner, CUPS, CONTS } from './season.js';
 import { autoLineup, quickSim, penalties, validLineup, FORMATIONS, FITPOS, effAt, available, formOf } from './match.js';
-import { aiTransferWeek, inWindow, anyWindow, windowInfo, expireContracts, playerInterest } from './market.js';
+import { licWeek, licBlocks } from './lic.js';
+import { aiTransferWeek, inWindow, anyWindow, windowInfo, expireContracts, playerInterest, autoRenewWeek } from './market.js';
 import { weeklyPersonal, ownClubWeek, ownSeasonEnd } from './career.js';
 import { ensureBase, scoutWeek, baseBudget } from './youth.js';
 import { extraWeek, seededYouth, goldenGen, bigAwards, legendsCapture, seasonRecap, attendance, mosaicFor } from './extra.js';
@@ -17,7 +18,7 @@ import { marketWeek, loansSeasonEnd } from './market2.js';
 import { TRAIN_FX, itrWeek, preseason } from './life.js';
 import { initUniverse, universeWeek, universeSeasonEnd, youthBonus, rivalryEvent, fanMatch, fanTitle, rivalOfClub, blockedOffer, jobInfo, onLeaveClub, logUserTactic } from './universe.js';
 import { initBiz, bizWeek, bizSeasonEnd, groupWeek, academyWeek, academySeason, scoutNetWeek, sponsorTitleBonus, conflictCheck } from './business.js';
-import { coachOf, isDerby as derbyOf } from './life.js';
+import { coachOf, isDerby as derbyOf, derbyName } from './life.js';
 
 export function newGame(opts) {
   try { window.LumbraAnalytics?.event('carreira_nova', { base: opts?.youth ? 1 : 0 }); } catch {}
@@ -257,6 +258,7 @@ function userAfterMatch(G, f, res) {
   if (!j.youth) {
     const k = coachOf(G, op); const derby = derbyOf(G, my.id, op.id); const riv = rivalOfClub(G, op);
     fanMatch(G, my, gf, ga, op, derby || riv > 0 || f.ko >= 0);
+    if (derby) { const dn = derbyName(G, my.id, op.id) || 'Clássico'; news(G, gf > ga ? `🔥 ${dn} é do ${my.name}! Vitória por ${gf} a ${ga} sobre o ${op.name}.` : gf < ga ? `🔥 ${dn}: o ${op.name} vence o ${my.name} por ${ga} a ${gf}. A torcida cobra.` : `🔥 ${dn} termina empatado: ${my.name} ${gf} a ${ga} ${op.name}.`, 'clube'); if (gf !== ga) { my.fans = clamp((my.fans ?? 50) + (gf > ga ? 3 : -3), 0, 100); } }
     if (k) { if (derby) rivalryEvent(G, k.id, 1, `Clássico ${my.name} x ${op.name}`); if (f.ko >= 0 && comp0(G, f).kind !== 'league') rivalryEvent(G, k.id, 1, `Mata-mata decisivo em ${comp0(G, f).short}`); if (Math.abs(gf - ga) >= 4) rivalryEvent(G, k.id, 2, `Goleada ${gf > ga ? 'aplicada' : 'sofrida'} (${gf}–${ga})`); }
     if (riv > 0) { G.me.pop = clamp((G.me.pop || 0) + (gf > ga ? 1.5 : gf < ga ? -1.5 : 0), 0, 100); if (gf !== ga) news(G, `⚔️ ${gf > ga ? G.me.name + ' vence' : k.n + ' leva a melhor sobre'} o duelo de rivais: ${my.name} ${gf}–${ga} ${op.name}.`, 'tec'); }
     logUserTactic(G, my.tact);
@@ -387,6 +389,8 @@ function endWeek(G) {
   if (anyWindow(G)) aiTransferWeek(G);
   else if (rnd() < 0.15) aiTransferWeek(G, true);
   playerInterest(G);
+  autoRenewWeek(G, msg);
+  licWeek(G, msg);
   coachMarket(G);
   boardCheck(G);
   weeklyPersonal(G);
@@ -439,6 +443,7 @@ function coachMarket(G) {
     const lim = mineSenior ? 30 : me.job ? 12 : 18;
     if (v.youth && me.job && !me.job.youth) continue;
     if (blockedOffer(G, c)) continue;
+    if (licBlocks(G, c)) continue; // 8.0: sem a licença necessária
     const effRep = me.rep + (me.pop || 0) / 12;
     if (c.rep > effRep + lim || c.rep < effRep - (me.job ? 15 : 22)) continue;
     // 5.0: propostas raras e coerentes — empregado só recebe de clube maior que o atual, no máx. 1 a cada ~8 semanas

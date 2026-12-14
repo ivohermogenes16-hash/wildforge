@@ -11,6 +11,7 @@ PAGES.editor = () => {
   const lg = S.edLg || 'BRA';
   const clubs = G.clubs.filter((c) => (lg === 'AMA' ? c.league === 'AMA' : lg === 'OUT' ? !c.league : c.league === lg));
   return `<div class="hint" style="margin-bottom:12px">Troque nomes, cores e escudos. Dá para colar a lista real de jogadores de qualquer clube. As imagens que você enviar ficam salvas só neste aparelho e valem também para novas carreiras.</div>
+  <div class="card flat dp-card"><div class="row" style="gap:8px;align-items:center"><div class="grow"><b>🌐 Datapacks da comunidade</b><div class="xs mut">Publique o que você editou aqui para todo mundo usar, ou instale o de outra pessoa.</div></div><button class="btn sm pri" data-a="dplist">Abrir</button></div></div>
   <div class="card flat imp-card"><h3>🖼️ Importar vários escudos de uma vez</h3><p class="xs mut">Selecione várias imagens da galeria (ou um arquivo .zip). Cada imagem é ligada ao clube pelo nome do arquivo: <b>Flamengo.png</b>, <b>Real Madrid.jpg</b>, <b>Boca Juniors.webp</b>... Acentos, maiúsculas e "FC/EC/SC" não importam. Também vale a sigla (ex.: <b>CAP.png</b>).</p>
   <label class="btn pri blk">📂 Escolher imagens ou .zip<input type="file" accept="image/*,.zip,application/zip" multiple hidden data-ch="bulkcrest"></label>
   ${S.impRep ? `<div class="imp-rep"><b>${S.impRep.ok.length} escudos aplicados</b>${S.impRep.bad.length ? ` · ${S.impRep.bad.length} sem clube correspondente: <span class="xs mut">${S.impRep.bad.slice(0, 30).map(esc).join(', ')}${S.impRep.bad.length > 30 ? '…' : ''}</span>` : ''}</div>` : ''}</div>

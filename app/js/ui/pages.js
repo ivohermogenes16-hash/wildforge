@@ -17,6 +17,7 @@ import { rivalFor, swapValue, loanRequest, loanCheck, LOAN_T } from '../engine/m
 import { userBid, userSign, wageDemand, renew, renewDemand, release, askPrice, acceptBid, scoutSearch, weeklyWages, wageBudget, inWindow, willJoin, windowInfo, WINDOWS } from '../engine/market.js';
 import { invest, netWorth, foundClub, FOUND_COST, APT_PRICE, inject, safQuote, buySAF, sellStake, controls, hireCoachFor } from '../engine/career.js';
 import { LEAGUES } from '../data/leagues.js';
+import { LIC, licOn, licLv, licBlocks, licNeedFor, courseInfo, startCourse } from '../engine/lic.js';
 import { clubLevel } from '../engine/world.js';
 import { attrs, youthPrice } from '../engine/youth.js';
 import { revealPlayer, ITR } from '../engine/life.js';
@@ -77,7 +78,7 @@ H.player = (v) => {
   const val = playerValue(p);
   let acts = '';
   if (seniorMine && !p.u20 && p.loan) acts = `<div class="hint">🔁 ${esc(LOAN_T[p.loan.type])} do ${esc((G.clubs[p.loan.from]?.name || "clube de origem"))} até o fim de ${p.loan.until}${p.loan.type !== 'simples' ? ` · compra: ${money(p.loan.fee)}` : ''}. Você paga ${Math.round(p.loan.share * 100)}% do salário.</div>`;
-  else if (seniorMine && !p.u20) acts = `${itrBtn(p)}<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm grow" data-a="renew" data-v="${p.id}">📄 Renovar</button><button class="btn sm grow" data-a="list" data-v="${p.id}">${p.lst ? 'Tirar da venda' : '💲 Pôr à venda'}</button><button class="btn sm grow" data-a="loanlst" data-v="${p.id}">${p.loanLst ? 'Cancelar empréstimo' : '🔁 Emprestar'}</button><button class="btn sm red grow" data-a="release" data-v="${p.id}">Dispensar</button></div>`;
+  else if (seniorMine && !p.u20) acts = `${itrBtn(p)}<div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm grow" data-a="renew" data-v="${p.id}">📄 Renovar</button>${G.me.autoRen && p.con <= G.year + 1 ? `<button class="btn sm grow ${p.noRen ? 'red' : ''}" data-a="noren" data-v="${p.id}">${p.noRen ? '🚫 Não renovar (marcado)' : '🚫 Não renovar'}</button>` : ''}<button class="btn sm grow" data-a="list" data-v="${p.id}">${p.lst ? 'Tirar da venda' : '💲 Pôr à venda'}</button><button class="btn sm grow" data-a="loanlst" data-v="${p.id}">${p.loanLst ? 'Cancelar empréstimo' : '🔁 Emprestar'}</button><button class="btn sm red grow" data-a="release" data-v="${p.id}">Dispensar</button></div>`;
   else if (seniorMine && p.u20) acts = `${catBtn(p)}<div class="row"><button class="btn sm pri grow" data-a="promote" data-v="${p.id}">⬆️ Promover ao profissional</button><button class="btn sm red grow" data-a="relyouth" data-v="${p.id}">Dispensar</button></div>`;
   else if (j && j.youth && mine) acts = `${catBtn(p)}${itrBtn(p)}<div class="row"><button class="btn sm pri grow" data-a="recommend" data-v="${p.id}">⭐ Indicar ao profissional</button><button class="btn sm red grow" data-a="relyouth" data-v="${p.id}">Dispensar</button></div>`;
   else if (j && !j.youth && !p.u20) acts = `<div class="row"><button class="btn sm grow" data-a="short" data-v="${p.id}">${sh ? '★ Observando' : '☆ Observar'}</button><button class="btn sm pri grow" data-a="bid" data-v="${p.id}">${p.club < 0 ? 'Contratar' : 'Fazer proposta'}</button></div>`;
@@ -134,6 +135,7 @@ function evoChart(h, pot, p) {
   return `<svg viewBox="0 0 ${W} ${Hh + 12}" class="evo"><line x1="0" x2="${W}" y1="${Y(pot)}" y2="${Y(pot)}" stroke="#f4c54255" stroke-dasharray="3 3"/><polyline points="${pts}" fill="none" stroke="#2fe08a" stroke-width="2" stroke-linejoin="round"/>${h.map((x, i) => `<circle cx="${X(i)}" cy="${Y(x[1])}" r="2.6" fill="#2fe08a"/><text x="${X(i)}" y="${Y(x[1]) - 5}" text-anchor="middle" font-size="7.5" fill="#e9f2ee">${x[1]}</text><text x="${X(i)}" y="${Hh + 9}" text-anchor="middle" font-size="7" fill="#5d746b">${String(x[0]).slice(2)}</text>`).join('')}</svg>`;
 }
 H.short = (v) => { const G = S.G; const id = +v; G.short = G.short.includes(id) ? G.short.filter((x) => x !== id) : G.short.concat(id); closeSheet(); H.player(v); save(); };
+H.noren = (v) => { const p = S.G.players[+v]; p.noRen = !p.noRen; toast(p.noRen ? 'A renovação automática vai pular ele' : 'Ele volta para a renovação automática'); closeSheet(); H.player(v); save(); };
 H.list = (v) => { const p = S.G.players[+v]; p.lst = !p.lst; toast(p.lst ? 'Colocado à venda — aguarde propostas' : 'Retirado da venda'); closeSheet(); H.player(v); save(); };
 H.release = (v) => {
   const G = S.G, p = G.players[+v]; const yrs = Math.max(0, p.con - G.year) + 0.5; const cost = Math.round(p.wage * 52 * yrs * 0.5);
@@ -297,15 +299,25 @@ PAGES.carreira = () => {
   <div style="margin-top:12px"><div class="row sm"><span class="grow mut">Reputação</span><b>${Math.round(me.rep)}/100</b></div><div class="bar"><i style="width:${me.rep}%;background:linear-gradient(90deg,var(--ac2),var(--gold))"></i></div><div class="xs mut" style="margin-top:4px">${repLabel(me.rep)}</div></div>
   <div class="stat-grid" style="margin-top:12px"><div class="stat"><div class="v">${s.j}</div><div class="l">jogos</div></div><div class="stat"><div class="v">${s.j ? Math.round(s.v / s.j * 100) : 0}%</div><div class="l">vitórias</div></div><div class="stat"><div class="v">${me.titles.length}</div><div class="l">títulos</div></div></div>
   ${j ? `<div class="kv" style="margin-top:8px"><span class="mut">Salário</span><b>${money(j.wage)}/sem.</b></div>` : ''}</div>
-  <div class="card"><h3><span>Vagas abertas</span><span class="pill">${vac.length}</span></h3><div class="list">${vac.slice(0, 30).map((v) => { const c = G.clubs[v.cid]; const ch = applyChance(G, c, v.youth); return `<div class="li">${crest(c, 30)}<div class="grow"><div class="b ell">${esc(c.name)}${v.youth ? ' <span class="pill b">Sub-20</span>' : ''}</div><div class="xs mut">${esc(G.comps[c.league]?.short || '')} · rep ${c.rep} · ${money(coachWage(c.rep, c.country, v.youth))}/sem.</div></div><button class="btn sm ${ch > 0.4 ? 'pri' : ''}" data-a="apply" data-v="${v.cid}:${v.youth ? 1 : 0}">${Math.round(ch * 100)}%</button></div>`; }).join('') || '<div class="empty">Nenhuma vaga no momento.</div>'}</div><p class="xs mut">O número é a chance de ser contratado. Vagas aparecem quando clubes demitem técnicos.</p></div>
+  ${licOn(G) ? licCard(G) : ''}
+  <div class="card"><h3><span>Vagas abertas</span><span class="pill">${vac.length}</span></h3><div class="list">${vac.slice(0, 30).map((v) => { const c = G.clubs[v.cid]; const ch = applyChance(G, c, v.youth); return `<div class="li">${crest(c, 30)}<div class="grow"><div class="b ell">${esc(c.name)}${v.youth ? ' <span class="pill b">Sub-20</span>' : ''}</div><div class="xs mut">${esc(G.comps[c.league]?.short || '')} · rep ${c.rep} · ${money(coachWage(c.rep, c.country, v.youth))}/sem.</div></div>${!v.youth && licBlocks(G, c) ? `<span class="pill" title="Precisa de licença maior">🎓 ${LIC[licNeedFor(c.rep)].k}</span>` : `<button class="btn sm ${ch > 0.4 ? 'pri' : ''}" data-a="apply" data-v="${v.cid}:${v.youth ? 1 : 0}">${Math.round(ch * 100)}%</button>`}</div>`; }).join('') || '<div class="empty">Nenhuma vaga no momento.</div>'}</div><p class="xs mut">O número é a chance de ser contratado. Vagas aparecem quando clubes demitem técnicos.</p></div>
   ${me.titles.length ? `<div class="card"><h3>Títulos</h3>${me.titles.slice().reverse().map((t) => `<div class="kv"><span>🏆 ${esc(t.c)} <span class="mut">(${esc(t.club)})</span></span><b>${t.y}</b></div>`).join('')}</div>` : ''}
   <div class="card"><h3>Histórico</h3>${me.hist.slice().reverse().map((h) => `<div class="kv"><span>${esc(h.name)}${h.youth ? ' (Sub-20)' : ''}</span><b>${h.y}${h.pos ? ` · ${h.pos}º` : ''}</b></div>`).join('')}</div>
   ${j ? `<button class="btn red blk" data-a="resign">Pedir demissão</button>` : ''}`;
 };
 function repLabel(r) { return r < 15 ? 'Desconhecido — comece de baixo' : r < 30 ? 'Promessa — clubes pequenos te notam' : r < 45 ? 'Respeitado nas divisões de acesso' : r < 60 ? 'Nome forte no país' : r < 75 ? 'Técnico de elite nacional' : r < 88 ? 'Cobiçado por gigantes' : 'Lenda do futebol'; }
+function licCard(G) {
+  const lv = licLv(G), me = G.me, ci = courseInfo(G), co = me.course;
+  return `<div class="card"><h3><span>🎓 Licenças de treinador</span><span class="pill">${LIC[lv].n}</span></h3>
+  <div class="lic-row">${LIC.map((l, i) => `<div class="lic ${i <= lv ? 'ok' : ''} ${co && co.to === i ? 'cur' : ''}"><b>${l.k}</b><small>${i <= lv ? '✓' : co && co.to === i ? `${co.wk - co.left}/${co.wk} sem.` : ''}</small></div>`).join('')}</div>
+  <div class="xs mut" style="margin:6px 0">Hoje você pode treinar: ${esc(LIC[lv].d.toLowerCase())}.</div>
+  ${co ? `<div class="hint">📚 Curso da ${LIC[co.to].n} em andamento: faltam ${co.left} semana${co.left === 1 ? '' : 's'}.</div>` : ci ? `<div class="kv"><span>Próximo: ${LIC[ci.to].n}</span><b>${money(ci.cost)} · ${ci.wk} sem.</b></div><div class="kv"><span class="${ci.okJ ? '' : 'warn'}">Jogos como técnico</span><b>${ci.have}/${ci.jg}</b></div><button class="btn blk ${ci.okJ && ci.okM ? 'pri' : ''}" style="margin-top:6px" data-a="licourse">📚 Fazer o curso da ${LIC[ci.to].n}</button>` : '<div class="hint">🏅 Você tem a licença máxima.</div>'}</div>`;
+}
+H.licourse = () => { const r = startCourse(S.G); toast(r.ok ? '📚 Curso iniciado! Ele roda junto com o seu trabalho.' : r.why, 3000); if (r.ok) { save(); render(); } };
 function applyChance(G, c, youth) { return clamp(0.75 - (c.rep - G.me.rep - (youth ? 20 : 0)) * 0.035, 0.02, 0.95); }
 H.apply = (v) => {
   const G = S.G; const [cid, y] = v.split(':').map(Number); const c = G.clubs[cid];
+  if (!y && licBlocks(G, c)) { toast(`🎓 Para treinar o ${c.name} você precisa da ${LIC[licNeedFor(c.rep)].n}.`, 3000); return; }
   G.me.apps ||= [];
   if (G.me.apps.includes(cid + ':' + G.t)) { toast('Você já se candidatou esta semana'); return; }
   G.me.apps.push(cid + ':' + G.t);

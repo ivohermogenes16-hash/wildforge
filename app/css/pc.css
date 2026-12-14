@@ -124,3 +124,6 @@
 .pcht-in small{letter-spacing:.3em;color:#2fe08a;font-weight:800;font-size:12px}
 .pcht-sc{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:700}.pcht-sc b{font-size:34px;font-weight:900}
 .pcht-in p{margin:0;opacity:.75;font-size:13px}
+/* 8.0: momento do técnico (modo carreira) */
+.cmom{animation:pcup .25s ease-out;border-top:2px solid #f4c542}
+.cmom .pcl-top small{color:#f4c542}

@@ -4,6 +4,7 @@ import { VARZEA } from '../data/names.js';
 import { clubValuation, coachWage } from './econ.js';
 import { makeClub, makePlayer, genName, newFin } from './world.js';
 import { QUOTA } from './world.js';
+import { startAmateurNow } from './season.js';
 
 export const FOUND_COST = 1500000;
 export const APT_PRICE = 650000;
@@ -72,7 +73,9 @@ export function foundClub(G, o) {
   c.money = o.aporte; c.spon = 30000;
   amateurSquad(G, c, 41);
   me.own = c.id;
-  news(G, `🆕 ${me.name} funda o ${c.name}! O clube estreia na Liga Amadora (várzea) em ${G.year + 1}.`);
+  const now = startAmateurNow(G);
+  news(G, now ? `🆕 ${me.name} funda o ${c.name}! A Liga Amadora (várzea) começa já nesta temporada.` : `🆕 ${me.name} funda o ${c.name}! O clube estreia na Liga Amadora (várzea) em ${G.year + 1}.`);
+  c.amaNow = now;
   return { ok: true, club: c };
 }
 

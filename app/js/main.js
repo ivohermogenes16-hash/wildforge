@@ -1,5 +1,6 @@
 import { esc, money } from './util.js';
 import { S, H, render, toast, openSheet, closeSheet, replaceSheet, save, stars, starsH, clubStars, centerNote } from './ui/app.js';
+import { licInit } from './engine/lic.js';
 import './ui/pages.js';
 import './ui/live.js';
 import './ui/editor.js';
@@ -16,7 +17,7 @@ import './ui/simular.js';
 import './ui/presidente.js';
 import './ui/pc.js';
 import { musicOn, musicOff } from './ui/audio.js';
-import { firstCommunity, videoCard, videoFirstTime } from './ui/comunidade.js';
+import { firstCommunity, howFirst, videoCard, videoFirstTime } from './ui/comunidade.js';
 import { checkUpdate } from './ui/pacotes.js';
 import { pfChip, dailyCheck, pixPending, adPreload, turboUse, myLook, eq, shopIsNew, promoOn, promoCard } from './ui/loja.js';
 import { avatar as cav } from './ui/cosmetics.js';
@@ -47,6 +48,21 @@ const LBART = {
   sh: '<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="la3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9a4ff"/><stop offset=".55" stop-color="#5b3bd6"/><stop offset="1" stop-color="#160a3d"/></linearGradient><linearGradient id="la3d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#9ff3ff"/><stop offset="1" stop-color="#7b5cff"/></linearGradient></defs><rect width="120" height="160" fill="url(#la3)"/><g class="bob" transform="translate(40 18)"><path d="M10 0h40l11 15-31 40L-1 15z" fill="url(#la3d)"/><path d="M10 0l10 15h20L50 0M-1 15h62M20 15l10 40 10-40" fill="none" stroke="rgba(60,30,140,.45)" stroke-width="1.5"/></g><circle class="tw" cx="96" cy="22" r="2.2" fill="#fff"/><circle class="tw b" cx="28" cy="64" r="1.6" fill="#fff"/></svg>',
   pl: '<svg viewBox="0 0 120 160" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="la4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5dffb0"/><stop offset=".5" stop-color="#14a35c"/><stop offset="1" stop-color="#03291a"/></linearGradient></defs><rect width="120" height="160" fill="url(#la4)"/><g transform="translate(34 14)"><path d="M14 4 Q26 12 38 4 L50 8 Q56 11 60 21 L52 28 L47 24 L48 64 Q26 68 4 64 L5 24 L0 28 L-8 21 Q-4 11 2 8 Z" fill="rgba(255,255,255,.16)" stroke="#fff" stroke-width="1.6"/><text x="26" y="50" text-anchor="middle" font-family="system-ui" font-weight="900" font-size="24" font-style="italic" fill="#fff">10</text></g><circle class="bob" cx="98" cy="22" r="8" fill="#fff" stroke="#0b3" stroke-width="1"/></svg>'
 };
+// 8.0 — fundo da tela inicial: vídeo do estádio com loop suave (dois vídeos se cruzando no final)
+const BGV = ['https://res.cloudinary.com/gataf59t/video/upload/q_auto,w_1280/v1797271026/prancheta/i2v_76f42d6e44754e5391553b891613afe8.mp4', 'https://res.cloudinary.com/gataf59t/video/upload/v1797271026/prancheta/i2v_76f42d6e44754e5391553b891613afe8.mp4', 'img/lobby.mp4'];
+function bgLoop(bg) {
+  if (!bg) return; const vs = [...bg.querySelectorAll('.lby-vid')]; if (vs.length < 2) return;
+  let src = 0; const XF = 1.4; let cur = 0, fading = false;
+  const setSrc = () => { for (const v of vs) { v.src = BGV[src]; v.load(); } };
+  vs.forEach((v, i) => { v.muted = true; v.style.opacity = i ? 0 : 1; v.addEventListener('error', () => { if (v !== vs[cur]) return; if (src < BGV.length - 1) { src++; setSrc(); vs[cur].play()?.catch?.(() => {}); } else vs[cur].classList.add('still'); }); });
+  setSrc(); vs[0].play()?.catch?.(() => vs[0].classList.add('still'));
+  const tick = () => {
+    if (!document.body.contains(bg)) return; const a = vs[cur], b = vs[1 - cur];
+    if (!fading && a.duration && a.currentTime > a.duration - XF - 0.05) { fading = true; b.currentTime = 0; b.play()?.catch?.(() => {}); b.style.transition = `opacity ${XF}s linear`; a.style.transition = `opacity ${XF}s linear`; b.style.opacity = 1; a.style.opacity = 0; setTimeout(() => { a.pause(); cur = 1 - cur; fading = false; }, XF * 1000 + 60); }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
 async function title() {
   try { SL = await listSlots(); } catch { SL = {}; }
   const cur = getSlot(); const m = SL[cur];
@@ -72,8 +88,17 @@ async function title() {
   const vI = videoCard() ? 1 : 0; const isPc = !!m?.pc;
   const crestN = nx ? crest({ name: nx.name, key: nx.key, short: nx.short, c1: nx.c1, c2: nx.c2, troph: nx.troph }, 30) : '';
   const crestMe = m && m.club && m.key !== undefined ? crest({ name: m.club, key: m.key, short: m.short, c1: m.c1, c2: m.c2, troph: m.troph }, 30) : '';
+  const MENU8 = [
+    m ? ['loadsave', 'CONTINUAR', `Volte para ${m.club}${m.year ? ', temporada ' + m.year : ''}${nx ? `. Próximo jogo: ${nx.home ? (m.short || m.club) + ' x ' + (nx.short || nx.name) : (nx.short || nx.name) + ' x ' + (m.short || m.club)}.` : '.'}`, '', `${m.club}${m.year ? ' · ' + m.year : ''}`] : ['ng', 'COMEÇAR', 'Crie sua carreira de técnico: do sub-20 ao topo do futebol mundial.', '', ''],
+    ['pcnew', 'CARREIRA DE JOGADOR', 'Crie seu craque aos 16 anos e jogue os lances decisivos de cada partida.', '', '', 'NOVO'],
+    ['tonline', 'ONLINE', 'Ranking geral, liga com amigos e perfil com molduras e banners.', '', ''],
+    ['tonline', 'DESAFIOS', 'Desafio da Semana: um clube, cinco jogos e ranking com todo mundo.', 'desafio', ''],
+    ['tloja', 'LOJA', 'Molduras, emblemas, banners e pacotes de Pranfixas.', '', ''],
+    m ? ['ng', 'NOVA CARREIRA', 'Comece outra carreira de técnico. Você pode ter até 3 carreiras salvas.', '', ''] : ['tslots', 'CARREIRAS SALVAS', 'Veja e abra suas carreiras salvas.', '', ''],
+    m ? ['tslots', 'CARREIRAS SALVAS', 'Troque de carreira ou apague uma carreira salva.', '', ''] : null,
+  ].filter(Boolean);
   app.innerHTML = `<div class="lby" style="--kc:${kc}">
-  <div class="lby-bg"><video class="lby-vid" src="img/lobby.mp4" poster="img/lobby.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video><i class="lby-grade"></i><i class="lby-flare a"></i><i class="lby-flare b"></i><i class="lby-sheen"></i><div class="lby-dust">${'<i></i>'.repeat(14)}</div></div>
+  <div class="lby-bg"><video class="lby-vid v1" poster="img/lobby.jpg" muted playsinline preload="auto" disablepictureinpicture></video><video class="lby-vid v2" muted playsinline preload="auto" disablepictureinpicture></video><i class="lbd-shade"></i><i class="lby-grade"></i><i class="lby-flare a"></i><i class="lby-flare b"></i><i class="lby-sheen"></i><div class="lby-dust">${'<i></i>'.repeat(14)}</div></div>
   <header class="lby-top">
     <div class="lby-logo"><i>P</i><div>PRAN<span>CHETA</span></div></div><div class="lby-sp"></div>
     <span id="t2dev"></span>${promoOn() ? '<button class="lby-promo" data-a="tpromo"><b>OFERTA</b> R$ 1,99</button>' : ''}${pfChip()}
@@ -82,27 +107,26 @@ async function title() {
     <button class="lby-ic" data-a="fs" title="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>${window.PranchetaNative?.googleSignIn ? `<button class="lby-ic ${gLogged() ? 'ok' : ''}" data-a="gconta" title="Conta Google"><b>G</b></button>` : ''}
     <div class="lby-prof" data-a="tonline" data-v="perfil">${cav({ ...myLook(), n: m?.name || 'T' }, 34)}<div><b>${esc((window.PONNICK?.() || m?.name || 'Técnico'))}</b><small>${m?.rep != null && !m?.legacy ? `REP ${m.rep} · ${m.titles} títulos` : 'Seu perfil'}</small></div></div>
   </header>
-  <section class="lby-hero">${m ? `
-    <div class="lby-tag"><i></i>${isPc ? 'CARREIRA DE JOGADOR' : 'SUA CARREIRA'}${m.year ? ` · TEMPORADA ${m.year}` : ''}</div>
-    <div class="lby-club">${crestM ? `<div class="lby-crest">${crestM}</div>` : ''}<div><h1>${esc(isPc ? (m.pcName || m.name) : m.club)}</h1>
-      <div class="lby-chips">${isPc ? `<span>${esc(m.pcPos || '')} · ${m.pcOvr ?? ''}</span><span>${esc(m.club)}</span>` : ''}${m.lg ? `<span>${esc(m.lg)}</span>` : ''}${m.pos ? `<span>${m.pos}º lugar</span>` : ''}${!isPc && m.name ? `<span>Téc. ${esc(m.name)}</span>` : ''}${m.youth ? '<span>Sub-20</span>' : ''}</div></div></div>
-    ${nx ? `<div class="lby-next"><div><small>PRÓXIMO JOGO${nx.comp ? ' · ' + esc(nx.comp).toUpperCase() : ''}</small><div class="lby-mt">${nx.home ? crestMe + `<b>${esc(m.short || m.club)}</b><em>VS</em><b>${esc(nx.short || nx.name)}</b>` + crestN : crestN + `<b>${esc(nx.short || nx.name)}</b><em>VS</em><b>${esc(m.short || m.club)}</b>` + crestMe}</div></div><div class="lby-form">${form.map((r) => `<i class="f${r}">${r}</i>`).join('')}</div></div>` : ''}
-    <div class="lby-cta"><button class="lby-go" data-a="loadsave"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>CONTINUAR</button>
-      <button class="lby-sq" data-a="tslots" title="Carreiras salvas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><button class="lby-sq" data-a="ng" title="Nova carreira"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`
-    : `<div class="lby-tag"><i></i>MANAGER DE FUTEBOL</div><div class="lby-club"><div><h1 class="lby-hello">Do sub-20 ao<br>império do futebol.</h1><div class="lby-chips"><span>Treine</span><span>Compre clubes</span><span>Jogue online</span></div></div></div>
-    <div class="lby-cta"><button class="lby-go" data-a="ng"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 10l-5.8 1.4L12 17l-2.2-5.6L4 10l5.8-1.4z"/></svg>COMEÇAR</button><button class="lby-sq" data-a="tslots" title="Carreiras salvas"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button></div>`}
+  <i class="lbd-streak a"></i><i class="lbd-streak b"></i>
+  <nav class="lbd-menu">
+    <div class="lbd-k">${m ? (isPc ? 'CARREIRA DE JOGADOR' : 'SUA CARREIRA') + (m.year ? ' · TEMPORADA ' + m.year : '') : 'MANAGER DE FUTEBOL'}</div>
+    ${MENU8.map((it, i) => `<button class="lbd-mi ${i === 0 ? 'on' : ''}" data-a="${it[0]}"${it[3] ? ` data-v="${it[3]}"` : ''} data-d="${esc(it[2])}"><span>${it[1]}</span>${it[4] ? `<small>${esc(it[4])}</small>` : ''}${it[5] ? `<em>${it[5]}</em>` : ''}</button>`).join('')}
+    <div class="lbd-desc" id="lbddesc">${esc(MENU8[0][2])}</div>
+  </nav>
+  ${m ? `<section class="lbd-club">${crestM ? `<div class="lbd-crest">${crestM}</div>` : ''}<div class="lbd-cl"><small>${isPc ? 'SEU JOGADOR' : 'SEU CLUBE'}</small><b style="${(() => { const L = (isPc ? (m.pcName || m.name) : m.club || '').length; return L > 18 ? 'font-size:calc(var(--u)*4.6)' : L > 12 ? 'font-size:calc(var(--u)*6)' : ''; })()}">${esc(isPc ? (m.pcName || m.name) : m.club)}</b>
+    <span>${[isPc ? `${m.pcPos || ''} · ${m.pcOvr ?? ''} · ${m.club}` : '', m.lg, m.pos ? m.pos + 'º lugar' : '', m.youth ? 'Sub-20' : ''].filter(Boolean).map(esc).join(' · ')}</span>
+    ${nx ? `<div class="lbd-nx"><small>PRÓXIMO JOGO${nx.comp ? ' · ' + esc(nx.comp).toUpperCase() : ''}</small><div>${nx.home ? crestMe + `<b>${esc(m.short || m.club)}</b><em>x</em><b>${esc(nx.short || nx.name)}</b>` + crestN : crestN + `<b>${esc(nx.short || nx.name)}</b><em>x</em><b>${esc(m.short || m.club)}</b>` + crestMe}</div>${form.length ? `<div class="lbd-form">${form.map((r) => `<i class="f${r}">${r}</i>`).join('')}</div>` : ''}</div>` : ''}</div></section>` : ''}
+  <section class="lbd-tiles">
+    <button class="lbd-t on" data-a="tonline"><em class="live">● AO VIVO</em><b>ONLINE</b><small id="rclive">Ranking e liga com amigos</small></button>
+    <button class="lbd-t ch" data-a="tonline" data-v="desafio">${ch ? `<em>TERMINA EM ${chD}</em>` : '<em>SEMANAL</em>'}<b>DESAFIO DA SEMANA</b><small>${ch && ch.nick && ch.best ? `Seu recorde: ${ch.best}` : 'Um clube, cinco jogos'}</small><div class="lbd-bar"><i style="width:${ch ? Math.round(100 - chLeft / 6048e3) : 30}%"></i></div></button>
+    <button class="lbd-t sh" data-a="tloja">${shopIsNew() ? '<em>NOVO</em>' : '<em>LOJA</em>'}<b>MOLDURAS E BANNERS</b><small>Personalize seu perfil</small></button>
   </section>
-  <section class="lby-cards">
-    <button class="lby-card on" data-a="tonline"><span class="lby-art">${LBART.on}</span><em class="lby-lab live">● AO VIVO</em><b>ONLINE</b><small id="rclive">Ranking e liga com amigos</small></button>
-    <button class="lby-card ch big" data-a="tonline" data-v="desafio"><span class="lby-art">${LBART.ch}</span>${ch ? `<em class="lby-lab">TERMINA EM ${chD}</em>` : ''}<b>DESAFIO DA SEMANA</b><small>${ch ? (ch.nick && ch.best ? `Seu recorde: ${ch.best}` : 'Um clube, cinco jogos') : 'Um clube, cinco jogos'}</small><div class="lby-bar"><i style="width:${ch ? Math.round(100 - chLeft / 6048e3) : 30}%"></i></div></button>
-    <button class="lby-card sh" data-a="tloja"><span class="lby-art">${LBART.sh}</span>${shopIsNew() ? '<em class="lby-lab">NOVO</em>' : ''}<b>LOJA</b><small>Molduras, emblemas e banners</small></button>
-    <button class="lby-card pl" data-a="pcnew"><span class="lby-art">${LBART.pl}</span><em class="lby-lab">NOVO MODO</em><b>CARREIRA DE JOGADOR</b><small>Crie sua lenda aos 16 anos</small></button>
-  </section>
-  <footer class="lby-foot">${window.PEV?.active?.() ? `<div class="lby-ev">${window.PEV.card()}</div>` : ''}${vI ? '<button data-a="vidopen" class="lby-vbtn">▶ Vídeo da atualização</button>' : ''}<button data-a="tcomu">● Comunidade</button><button data-a="tpack">Pacotes</button><button data-a="thelp">Ajuda</button><span>Lumbra Games · 7.0${build}</span></footer>
+  <footer class="lby-foot">${window.PEV?.active?.() ? `<div class="lby-ev">${window.PEV.card()}</div>` : ''}${vI ? '<button data-a="vidopen" class="lby-vbtn">▶ Vídeo da atualização</button>' : ''}<button data-a="tcomu">● Comunidade</button><button data-a="tpack">Pacotes</button><button data-a="thelp">Ajuda</button><span>Lumbra Games · 8.0${build}</span></footer>
   </div>`;
-  try { const v = app.querySelector('.lby-vid'); v.muted = true; const pl = v.play(); pl?.catch?.(() => { v.classList.add('still'); }); v.addEventListener('error', () => v.classList.add('still')); } catch {}
+  bgLoop(app.querySelector('.lby-bg'));
+  app.querySelectorAll('.lbd-mi').forEach((b) => { const on = () => { app.querySelectorAll('.lbd-mi.on').forEach((x) => x.classList.remove('on')); b.classList.add('on'); const d = document.getElementById('lbddesc'); if (d) d.textContent = b.dataset.d || ''; }; b.addEventListener('pointerenter', on); b.addEventListener('focus', on); });
   devChip(); try { window.LumbraAnalytics?.onRemote(() => devChip()); } catch {}
-  if (!localStorage.getItem('prancheta.intro61')) { setTimeout(intro, 3700); } else { firstCommunity(); dailyCheck(); }
+  if (!localStorage.getItem('prancheta.intro61')) { setTimeout(intro, 3700); } else { firstCommunity(); dailyCheck(); howFirst(); }
   setTimeout(contaPrompt, 3500); setTimeout(promoPop, 4300);
   videoFirstTime(); musicOn(); pixPending(); adPreload(); liveCount(); window.PNOTIF?.();
 }
@@ -171,7 +195,8 @@ H.tslot = async (v) => {
 H.tset = () => openSheet(setHtml());
 function setHtml() {
   const seg = (k, opts) => `<div class="seg" style="margin:0">${opts.map(([v, l]) => `<button class="${SET[k] === v ? 'on' : ''}" data-a="setv" data-v="${k}:${typeof v === 'boolean' ? (v ? 1 : 0) : v}">${l}</button>`).join('')}</div>`;
-  return `<h2>Configurações</h2>${window.PranchetaNative?.googleSignIn ? `<button class="gl-row" data-a="gconta"><span>🛡️</span><span class="grow"><b>Conta Google</b><small>${gLogged() ? "Conectada · backup automático ligado" : "Proteja suas carreiras e itens"}</small></span><i>›</i></button>` : ""}
+  const me = S.G?.me; const car = me?.job ? `<div class="field"><label>Renovação automática de contratos (desta carreira)</label><div class="seg" style="margin:0">${[[0, 'Desligada'], [1, 'Ligada']].map(([v, l]) => `<button class="${+!!me.autoRen === v ? 'on' : ''}" data-a="setcar" data-v="autoRen:${v}">${l}</button>`).join('')}</div><div class="xs mut">Renova sozinho quem joga, dentro do teto salarial, uns 6 meses antes do fim do contrato. Quem está à venda ou marcado "não renovar" fica de fora.</div></div><div class="field"><label>Licenças de treinador (desta carreira)</label><div class="seg" style="margin:0">${[[1, 'Ligadas'], [0, 'Desligadas']].map(([v, l]) => `<button class="${+!!me.licOn === v ? 'on' : ''}" data-a="setcar" data-v="licOn:${v}">${l}</button>`).join('')}</div></div>` : '';
+  return `<h2>Configurações</h2>${car}${window.PranchetaNative?.googleSignIn ? `<button class="gl-row" data-a="gconta"><span>🛡️</span><span class="grow"><b>Conta Google</b><small>${gLogged() ? "Conectada · backup automático ligado" : "Proteja suas carreiras e itens"}</small></span><i>›</i></button>` : ""}
   <div class="field"><label>Moeda do jogo</label>${seg('cur', [['BRL', 'R$ Real'], ['USD', 'US$ Dólar'], ['EUR', '€ Euro']])}</div>
   <div class="field"><label>Efeitos sonoros (menus e botões)</label>${seg('sfx', [[true, 'Ligados'], [false, 'Desligados']])}</div>
   <div class="field"><label>Música do menu</label>${seg('music', [[true, 'Ligada'], [false, 'Desligada']])}</div>
@@ -197,8 +222,22 @@ function setHtml() {
 }
 H.setv = (v) => { const [k, x] = v.split(':'); SET[k] = typeof DEFV[k] === 'boolean' ? x === '1' : typeof DEFV[k] === 'number' ? +x : x; saveSet(); if (k === 'music') { if (SET.music && !S.G) musicOn(); else musicOff(); } if (k === 'voice' && SET.voice !== 'off') { import('./ui/audio.js').then((a) => a.say('Narração ligada. Bola rolando!', 'teste', true)); } replaceSheet(setHtml()); applyTheme(); if (k === 'fx') { try { localStorage.removeItem('prancheta.fxlo'); } catch {} perfProbe(); } if (S.G) render(); };
 const DEFV = DEF;
+H.setcar = (v) => { const [k, x] = v.split(':'); const G = S.G; if (!G?.me) return; if (k === 'licOn') { if (+x && !G.me.licOn) licInit(G, true, G.me.job ? G.clubs[G.me.job.cid]?.rep : 0); else G.me.licOn = !!+x; } else G.me[k] = !!+x; save(); replaceSheet(setHtml()); };
 H.setnotif = async () => { const ok = await askNotif(); toast(ok ? '🔔 Notificações liberadas' : 'Permissão negada ou indisponível'); };
-H.tnews = () => openSheet(`<h2>🆕 Novidades da versão 7.0</h2><div class="list">${[
+H.tnews = () => openSheet(`<h2>🆕 Novidades da versão 8.0</h2><div class="list">${[
+  ['🏟️', 'Tela inicial nova no estilo dos grandes jogos de futebol, com vídeo de estádio ao fundo'],
+  ['⚽', 'Modo jogador: acertar o verde agora dá de 55% a 75% de chance de gol, a chance aparece antes do chute e são 3 lances por jogo'],
+  ['📄', 'Renovação automática de contratos (liga e desliga na criação da carreira e em Configurações)'],
+  ['🎓', 'Licenças de treinador C, B, A e Pro: faça os cursos para treinar clubes maiores'],
+  ['🧱', 'Formação sem a bola e força da marcação (leve, normal ou forte)'],
+  ['🌐', 'Datapacks da comunidade: publique e instale escudos e elencos com um toque'],
+  ['🎟️', 'Códigos de resgate na Loja'],
+  ['🔥', 'Clássicos com nome de verdade: Fla-Flu, Gre-Nal, Majestoso, El Clásico, Superclásico e muitos outros'],
+  ['🚪', 'Vestiário com personalidades: líderes, padrinhos de jovens, temperamentais e individualistas'],
+  ['🧑‍💼', 'Momentos do técnico ao vivo: decida na beira do campo nas horas quentes do jogo'],
+  ['🔢', 'Número das costas certinho na partida 3D (de 1 a 99)'],
+  ['🐞', 'Várzea com jogos já no ano da fundação e pacotes sem extensão instalando normal'],
+].map(([i, t]) => `<div class="li"><span style="font-size:20px">${i}</span><span class="grow">${t}</span></div>`).join('')}</div><h3 style="margin-top:14px">Versão 7.0</h3><div class="list">${[
   ['⚽', 'Carreira de Jogador: crie seu jogador aos 16 anos, faça a peneira, treine, evolua e decida os lances na partida 3D'],
   ['🏟️', 'Tela inicial nova com o estádio em vídeo, e uma central da carreira muito mais bonita'],
   ['🇧🇪', 'Novas ligas: Bélgica e Turquia'],
@@ -398,7 +437,7 @@ function wiz() {
       <div class="ws-card"><h3>🎚️ Dificuldade</h3><div class="ws-difs">${DIFS.map((d, i) => `<button class="ws-dif ${o.dif === i ? 'on' : ''}" data-a="wopt" data-v="dif:${i}"><b>${d.n}</b>${starsH(d.st)}</button>`).join('')}</div><div class="xs mut" style="margin-top:6px">${D.d}</div></div>
       <div class="ws-card"><h3>⚽ Partida ao vivo</h3><div class="ws-f"><label>Visão</label>${seg('view3d', [['3d', '3D'], ['2d', '2D']])}</div><div class="ws-f"><label>Qualidade do 3D</label>${seg('q3d', [[0, 'Leve'], [1, 'Normal'], [2, 'Alta']])}</div><div class="ws-f"><label>Velocidade inicial</label>${seg('speed', [[1, '1x'], [2, '2x'], [4, '4x']])}</div></div>
     </div><div class="ws-col">
-      <div class="ws-card"><h3>🌐 Mundo e carreira</h3><div class="ws-f"><label>Moeda</label>${seg('cur', [['BRL', 'R$'], ['USD', 'US$'], ['EUR', '€']])}</div><div class="ws-f"><label>Coletivas de imprensa</label>${seg('press', [[true, 'Jogos importantes'], [false, 'Desligadas']])}</div><div class="ws-f"><label>Dia de jogo (jogos grandes)</label>${seg('matchday', [[true, 'Ligado'], [false, 'Desligado']])}</div><div class="ws-f"><label>Redes sociais</label>${seg('social', [[true, 'Ligadas'], [false, 'Desligadas']])}</div><div class="ws-f"><label>Narração por voz</label>${seg('voice', [['celular', 'Ligada'], ['off', 'Desligada']])}</div></div>
+      <div class="ws-card"><h3>🌐 Mundo e carreira</h3><div class="ws-f"><label>Renovação automática de contratos</label>${seg('autoRen', [[false, 'Desligada'], [true, 'Ligada']])}</div><div class="ws-f"><label>Licenças de treinador (C, B, A, Pro)</label>${seg('lic', [[true, 'Ligadas'], [false, 'Desligadas']])}</div><div class="ws-f"><label>Moeda</label>${seg('cur', [['BRL', 'R$'], ['USD', 'US$'], ['EUR', '€']])}</div><div class="ws-f"><label>Coletivas de imprensa</label>${seg('press', [[true, 'Jogos importantes'], [false, 'Desligadas']])}</div><div class="ws-f"><label>Dia de jogo (jogos grandes)</label>${seg('matchday', [[true, 'Ligado'], [false, 'Desligado']])}</div><div class="ws-f"><label>Redes sociais</label>${seg('social', [[true, 'Ligadas'], [false, 'Desligadas']])}</div><div class="ws-f"><label>Narração por voz</label>${seg('voice', [['celular', 'Ligada'], ['off', 'Desligada']])}</div></div>
       <div class="ws-sum">${n.club != null ? crest(S.preview.clubs[n.club], 36) : ''}<div class="grow"><b>${esc(n.name)}</b><div class="xs mut">${esc(MODES[n.mode].t)} · ${esc(S.preview.clubs[n.club]?.name || '')} · ${D.n}</div></div></div>
       <button class="btn pri big blk" data-a="w3">Começar carreira ⚽</button>
     </div></div>`;
@@ -421,7 +460,7 @@ H.w2 = () => {
 H.wlg = (v) => { S.ng.lg = v; S.ng.club = null; wiz(); };
 H.wct = (v) => { S.ng.ct = v; S.ng.lg = LEAGUES.find((l) => l.country === v)?.id; S.ng.club = null; wiz(); };
 H.wclub = (v) => { S.ng.club = +v; const sc = document.querySelector('.wiz .body')?.scrollTop || 0; wiz(); const b = document.querySelector('.wiz .body'); if (b) b.scrollTop = sc; };
-H.w3a = () => { const n = S.ng; if (n.club == null) return; n.opt ||= { dif: 1, view3d: SET.view3d, q3d: SET.q3d, speed: SET.speed, cur: SET.cur, press: true, matchday: SET.matchday !== false, social: SET.social !== false, voice: SET.voice }; n.step = 3; wiz(); };
+H.w3a = () => { const n = S.ng; if (n.club == null) return; n.opt ||= { autoRen: false, lic: n.mode !== 'livre', dif: 1, view3d: SET.view3d, q3d: SET.q3d, speed: SET.speed, cur: SET.cur, press: true, matchday: SET.matchday !== false, social: SET.social !== false, voice: SET.voice }; n.step = 3; wiz(); };
 H.wopt = (v) => { const [k, x] = v.split(':'); const o = S.ng.opt; const d = { dif: 1, q3d: 1, speed: 2 }; o[k] = k in d ? +x : (x === '1' ? true : x === '0' ? false : x); wiz(); };
 H.w3 = () => {
   const n = S.ng; const o = n.opt || {};
@@ -431,6 +470,7 @@ H.w3 = () => {
     S.G = newGame({ name: n.name, age: n.age, mode: n.mode, club: n.club });
     S.G.me.bio = { nat: n.nat, style: n.style, origin: n.origin, color: n.color };
     S.G.me.diff = o.dif ?? 1; if (o.press === false) S.G.me.pressOn = false;
+    S.G.me.autoRen = !!o.autoRen; licInit(S.G, o.lic ?? n.mode !== 'livre', S.G.clubs[S.G.me.job.cid]?.rep);
     { const D = DIFS[S.G.me.diff]; S.G.me.money = Math.round(S.G.me.money * D.money); const jc = S.G.clubs[S.G.me.job.cid]; jc.board.conf = Math.max(20, Math.min(95, jc.board.conf + D.conf)); }
     if (n.origin === 'exjog') S.G.me.rep = Math.min(99, S.G.me.rep + 2);
     { const tb = turboUse(); if (tb) { S.G.me.money += tb.money; S.G.me.rep = Math.min(99, S.G.me.rep + tb.rep); S.G.news.unshift({ t: 0, txt: '🚀 Começo turbinado: +R$ 500 mil e mais reputação.' }); } }

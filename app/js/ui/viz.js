@@ -41,6 +41,11 @@ export class MatchViz {
     this.sc = this.cv.width / (PW + 2 * M);
   }
   form(s) { return formOf(this.m.s[s].tact); }
+  // 8.0: formação sem a bola — cada jogador vai para a vaga mais próxima da formação defensiva
+  fdMap(s, form, fdk) { const fd = fdk && FORMATIONS[fdk]; if (!fd) return null; const key = fdk + '|' + form.map((f) => f[0] + f[1] + f[2]).join(); (this._fd ||= [])[s] ||= {}; if (this._fd[s].k === key) return this._fd[s].m;
+    const pairs = []; for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) if ((form[i][0] === 'GOL') === (fd[j][0] === 'GOL')) pairs.push([Math.hypot(form[i][1] - fd[j][1], (form[i][2] - fd[j][2]) * 1.3), i, j]);
+    pairs.sort((a, b) => a[0] - b[0]); const m = [], usedJ = new Set(); for (const [, i, j] of pairs) { if (m[i] || usedJ.has(j)) continue; m[i] = [fd[j][1], fd[j][2]]; usedJ.add(j); }
+    for (let i = 0; i < 11; i++) m[i] ||= [form[i][1], form[i][2]]; this._fd[s] = { k: key, m }; return m; }
   pid(s, i) { return this.m.s[s].xi[i]; }
   alive(s, i) { const id = this.pid(s, i); return id != null && !this.m.sent[s].has(id); }
   player(s, i) { return this.G.players[this.pid(s, i)]; }
@@ -343,7 +348,7 @@ export class MatchViz {
         let tx, ty, spd = 0.75;
         if (pos === 'GOL') { tx = 2.5 + clamp(bx - 25, 0, 50) * 0.12; ty = 34 + (by - 34) * 0.25; }
         else if (poss) { const line = clamp(bx * 0.6 + 8 + (T.ment - 1) * 5, 14, 60); tx = line + (fy - 0.2) * 64; ty = 34 + (fx - 0.5) * PH * 0.9 * (1 + (T.larg - 1) * 0.12) + (by - 34) * 0.12; tx = Math.min(tx, Math.max(bx + 16, 62)); }
-        else { const line = clamp(bx * 0.55 + 4 + (T.linha - 1) * 6 + (T.ment - 1) * 3, 6, 46); tx = line + (fy - 0.2) * 44 * (T.press === 0 ? 0.85 : 1); ty = 34 + (fx - 0.5) * PH * (T.press === 0 ? 0.55 : 0.62) + (by - 34) * 0.4; }
+        else { const fd = this.fdMap(s, form, t0.formDef); const fxx = fd ? fd[i][0] : fx, fyy = fd ? fd[i][1] : fy; const line = clamp(bx * 0.55 + 4 + (T.linha - 1) * 6 + (T.ment - 1) * 3, 6, 46); tx = line + (fyy - 0.2) * 44 * (T.press === 0 ? 0.85 : 1); ty = 34 + (fxx - 0.5) * PH * (T.press === 0 ? 0.55 : 0.62) + (by - 34) * 0.4; }
         const ar = T.arrows && T.arrows[i]; if (ar && pos !== 'GOL') { tx += ar[1] * 70; ty += ar[0] * 60; }
         // variação natural
         const wob = Math.sin(performance.now() / 1300 + i * 2.1 + s * 5) * 1.2;

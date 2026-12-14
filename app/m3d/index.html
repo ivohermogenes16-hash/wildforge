@@ -1465,7 +1465,7 @@ function goalFx(kind) {
 // ================= TESTE · JOGADOR 3D (Tripo GLB) no lugar dos bonecos =================
 const GLBX = { ready: false };
 // ---------- uniforme: escudo, patrocinadores inventados (cada clube o seu) e números ----------
-const KITATLAS = [null, null];
+const KITATLAS = [null, null]; const NUMATLAS = [null, null];
 const SPN = ['VÉRTIX', 'NORTEZ', 'KAIRO', 'ZÊNITE', 'FAROL', 'ORBE', 'PULSAR', 'TRÍADE', 'MARÉ', 'LÚMEN', 'NOVARA', 'SOLIS', 'KORVO', 'AURA', 'BRAVA', 'ÍCARO', 'VELOX', 'ALTUS', 'QUANTA', 'RIVA', 'ATLAS', 'NEXA', 'ONDA', 'TAURA', 'CÍRIO', 'DELTA', 'ÉLAN', 'FORZA', 'GAIA', 'HÉLIO'];
 const SPS = ['BANK', 'SEGUROS', 'TELECOM', 'ENERGIA', '', 'PAY', 'MOTORS', 'FOODS', 'TECH', 'AIR', '', 'SAÚDE'];
 const hstr = (s) => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -1496,6 +1496,10 @@ function buildAtlas(tm, clubName, crestSrc) {
   drawLogo(g, 60, 576, 26, sp2.shape, ink); g.fillStyle = ink; g.font = '900 34px system-ui'; g.textAlign = 'left'; g.fillText(sp2.n, 96, 578, 150);
   drawLogo(g, 300, 576, 24, sp3.shape, ink2); g.fillStyle = ink2; g.font = '900 30px system-ui'; g.fillText(sp3.n, 332, 578, 170);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; KITATLAS[tm] = tex;
+  // 8.0: números das costas de 1 a 99 numa textura própria (antes só ia até 25 e o 2º dígito ficava espremido)
+  const cn = document.createElement('canvas'); cn.width = cn.height = 1024; const gn = cn.getContext('2d'); gn.textAlign = 'center'; gn.textBaseline = 'middle'; gn.lineJoin = 'round';
+  for (let n = 1; n <= 99; n++) { const cx = ((n - 1) % 10) * 102.4 + 51.2, cy = Math.floor((n - 1) / 10) * 102.4 + 54; gn.font = (n > 9 ? '900 64px' : '900 76px') + ' system-ui'; gn.lineWidth = 7; gn.strokeStyle = ink === '#ffffff' ? 'rgba(0,0,0,.4)' : 'rgba(255,255,255,.4)'; gn.strokeText(String(n), cx, cy, 76); gn.fillStyle = ink; gn.fillText(String(n), cx, cy, 76); }
+  const tn = new THREE.CanvasTexture(cn); tn.colorSpace = THREE.SRGBColorSpace; tn.anisotropy = 4; NUMATLAS[tm] = tn;
   // escudo no peito esquerdo
   if (crestSrc) { const img = new Image(); img.onload = () => { try { g.drawImage(img, 512 * 0.62, 512 * 0.06, 128, 128); tex.needsUpdate = true; } catch {} }; img.src = crestSrc; }
   return tex;
@@ -1577,7 +1581,7 @@ function rebuildAtlases() { for (const tm of [0, 1]) { const cl = KITCLUBS && KI
       if (uDec > 0.5) {
         vec2 uv = vec2(-1.0); vec4 r = vec4(0.0);
         if (y > 0.56 && y < 0.82 && az < 0.12 && vBN.x > 0.15) { uv = vec2((-vB.z + 0.12) / 0.24, (y - 0.56) / 0.26); r = vec4(0.0, 0.0, 0.5, 0.5); }
-        else if (y > 0.56 && y < 0.82 && az < 0.12 && vBN.x < -0.15) { uv = vec2((vB.z + 0.12) / 0.24, (y - 0.56) / 0.26); float cx = mod(uCell, 5.0), cy = floor(uCell / 5.0); r = vec4(0.5 + cx * 0.1, cy * 0.1, 0.1, 0.1); }
+        else if (y > 0.55 && y < 0.83 && az < 0.16 && vBN.x < -0.02) { vec2 u2 = vec2((vB.z + 0.14) / 0.28, (y - 0.55) / 0.28); float cx = mod(uCell, 10.0), cy = floor(uCell / 10.0); vec2 t2 = vec2(cx * 0.1 + u2.x * 0.1, 1.0 - (cy * 0.1 + (1.0 - u2.y) * 0.1)); vec4 d2 = texture2D(uNums, t2); kc = mix(kc, d2.rgb, d2.a); }
         else if (vB.z < -0.125 && vB.z > -0.188 && y > 0.735 && vBN.y > 0.2) { uv = vec2((x + 0.05) / 0.10, (-vB.z - 0.125) / 0.063); r = vec4(0.0, 0.5, 0.25, 0.125); }
         else if (y > 0.37 && y < 0.47 && vB.z < -0.015 && vB.z > -0.1 && vBN.x > 0.2) { uv = vec2((-vB.z - 0.015) / 0.085, (y - 0.37) / 0.10); r = vec4(0.25, 0.5, 0.25, 0.125); }
         if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) { vec2 t = vec2(r.x + uv.x * r.z, 1.0 - (r.y + (1.0 - uv.y) * r.w)); vec4 d = texture2D(uAtlas, t); kc = mix(kc, d.rgb, d.a); }
@@ -1585,17 +1589,17 @@ function rebuildAtlases() { for (const tm of [0, 1]) { const cl = KITCLUBS && KI
       diffuseColor.rgb = kc;`;
     const TEX0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); TEX0.needsUpdate = true;
     function mkMat(p) {
-      const u = { uSkin: { value: new THREE.Color() }, uShirt: { value: new THREE.Color() }, uShorts: { value: new THREE.Color() }, uSocks: { value: new THREE.Color() }, uBoots: { value: new THREE.Color() }, uHair: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uAtlas: { value: TEX0 }, uCell: { value: 0 }, uDec: { value: 0 }, uHairCut: { value: 0 }, uPat: { value: 0 }, uShirt2: { value: new THREE.Color() }, uShirt3: { value: new THREE.Color() } };
+      const u = { uSkin: { value: new THREE.Color() }, uShirt: { value: new THREE.Color() }, uShorts: { value: new THREE.Color() }, uSocks: { value: new THREE.Color() }, uBoots: { value: new THREE.Color() }, uHair: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uAtlas: { value: TEX0 }, uNums: { value: TEX0 }, uCell: { value: 0 }, uDec: { value: 0 }, uHairCut: { value: 0 }, uPat: { value: 0 }, uShirt2: { value: new THREE.Color() }, uShirt3: { value: new THREE.Color() } };
       const m = new THREE.MeshStandardMaterial({ roughness: 0.58, metalness: 0.03 });
       m.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, u);
         sh.vertexShader = 'attribute vec3 aBind; attribute vec3 aBN; varying vec3 vB; varying vec3 vBN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB = aBind; vBN = aBN;');
-        sh.fragmentShader = 'varying vec3 vB; varying vec3 vBN; uniform vec3 uSkin, uShirt, uShorts, uSocks, uBoots, uHair, uTrim, uShirt2, uShirt3; uniform sampler2D uAtlas; uniform float uCell, uDec, uHairCut, uPat;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + KITFRAG); };
+        sh.fragmentShader = 'varying vec3 vB; varying vec3 vBN; uniform vec3 uSkin, uShirt, uShorts, uSocks, uBoots, uHair, uTrim, uShirt2, uShirt3; uniform sampler2D uAtlas; uniform sampler2D uNums; uniform float uCell, uDec, uHairCut, uPat;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + KITFRAG); };
       m.customProgramCacheKey = () => 'kitglb3'; m.userData.u = u; return m;
     }
     function colorFor(p) {
       const u = p.gx ? p.gx.mat.userData.u : null; if (!u) return; const K = p.k;
       u.uSkin.value.set(p.skin); u.uShirt.value.set(K.shirt); u.uShorts.value.set(K.shorts); u.uSocks.value.set(K.socks); u.uBoots.value.set(p.boots); u.uHair.value.set(p.hair); u.uTrim.value.set(K.trim || K.shorts); u.uPat.value = K.pat || 0; u.uShirt2.value.set(K.shirt2 || K.shorts || '#ffffff'); u.uShirt3.value.set(K.shirt3 || K.shirt2 || '#ffffff');
-      u.uHairCut.value = BODYX[p.pid]?.hc ?? ((p.i * 7) % 4 === 3 ? 1 : (p.i * 5) % 4); u.uDec.value = p.ref || p.team < 0 ? 0 : 1; u.uAtlas.value = (p.team >= 0 && KITATLAS[p.team]) || TEX0; u.uCell.value = clamp((p.num || 1) - 1, 0, 24);
+      u.uHairCut.value = BODYX[p.pid]?.hc ?? ((p.i * 7) % 4 === 3 ? 1 : (p.i * 5) % 4); u.uDec.value = p.ref || p.team < 0 ? 0 : 1; u.uAtlas.value = (p.team >= 0 && KITATLAS[p.team]) || TEX0; u.uNums.value = (p.team >= 0 && NUMATLAS[p.team]) || TEX0; u.uCell.value = clamp((p.num || 1) - 1, 0, 98);
     }
     GLBX.colorFor = colorFor;
     function build(p) {

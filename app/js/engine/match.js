@@ -36,7 +36,14 @@ export const INSTR = {
   perda: { n: 'Ao perder a bola', o: ['Recompor', 'Normal', 'Pressionar na hora'], fx: [{ def: 0.8, ctl: -0.4 }, {}, { ctl: 0.9, def: -0.5 }] },
   cera: { n: 'Segurar o jogo', o: ['Não', 'Quando estiver ganhando'], fx: [{}, {}] },
   liber: { n: 'Liberdade criativa', o: ['Disciplinado', 'Normal', 'Livre'], fx: [{ def: 0.5, att: -0.4 }, {}, { att: 0.8, def: -0.5 }] },
+  forca: { n: 'Força da marcação', o: ['Leve', 'Normal', 'Forte'], fx: [{ def: -0.8, ctl: -0.4 }, {}, { def: 1, ctl: 0.6 }] }, // 8.0: forte rouba mais bolas, mas faz mais faltas e leva mais cartões
 };
+// 8.0: formação sem a bola (bloco defensivo). Mais defensores = defesa mais forte, ataque um pouco mais lento na transição
+export function formDefFx(t) { const fd = t?.formDef && FORMATIONS[t.formDef]; if (!fd) return { att: 0, def: 0, ctl: 0 }; const f0 = formOf(t);
+  const my = (f) => { const o = f.filter((x) => x[0] !== 'GOL'); return o.reduce((a, x) => a + x[2], 0) / o.length; }; const mids = (f) => f.filter((x) => x[0] !== 'GOL' && x[2] >= 0.35 && x[2] <= 0.64).length;
+  const dy = my(f0) - my(fd); const dm = mids(fd) - mids(f0); const cl = (v, a) => Math.max(-a, Math.min(a, v));
+  return { def: cl(dy * 22 + dm * 0.25, 2.5), att: -cl(Math.max(0, dy) * 8, 1.2), ctl: cl(dm * 0.3 - Math.max(0, dy) * 3, 1.2) }; }
+export const FOUL_K = [0.6, 1, 1.6];
 export function instrFx(t) { const r = { att: 0, def: 0, ctl: 0 }; for (const [k, d] of Object.entries(INSTR)) { const f = d.fx[t?.[k] ?? (d.o.length === 3 ? 1 : 0)] || {}; for (const x of ['att', 'def', 'ctl']) r[x] += f[x] || 0; } return r; }
 // formação do time (aceita formação personalizada arrastando no campinho)
 export function formOf(t) { return (t && t.form === 'Personalizada' && t.custom && t.custom.length === 11) ? t.custom : FORMATIONS[t?.form] || FORMATIONS['4-3-3']; }
@@ -123,6 +130,7 @@ export function ratings(G, club, xi, minute = 0, tact = club.tact, extra = 0, bo
   let att = 0.5 * a + 0.35 * m + 0.15 * d, def = 0.5 * d + 0.3 * m + 0.2 * g, ctl = m * 0.8 + 0.2 * (a + d) / 2;
   if (bon) { att += bon.att || 0; def += bon.def || 0; ctl += bon.ctl || 0; }
   { const ix = instrFx(tact); att += ix.att; def += ix.def; ctl += ix.ctl; }
+  { const fx = formDefFx(tact); att += fx.att; def += fx.def; ctl += fx.ctl; }
   const ment = tact.ment - 1; att += ment * 2.5; def -= ment * 2.5;
   ctl += (tact.press - 1) * 1.5;
   // setas desenhadas na prancheta: subir um jogador ajuda o ataque e abre espaço atrás (e vice-versa)
@@ -160,7 +168,7 @@ export function quickSim(G, f, hc, ac, hxi, axi, opt = {}) {
   for (let i = 0; i < hg; i++) { const s = pickScorer(G, hxi, fh, GW, -1, pcK); const as = rnd() < 0.72 ? pickScorer(G, hxi, fh, AW, s, pcK) : -1; ev.push({ m: mins(), t: 'gol', side: 0, p: s, as }); }
   for (let i = 0; i < ag; i++) { const s = pickScorer(G, axi, fa, GW, -1, pcK); const as = rnd() < 0.72 ? pickScorer(G, axi, fa, AW, s, pcK) : -1; ev.push({ m: mins(), t: 'gol', side: 1, p: s, as }); }
   for (const [side, xi] of [[0, hxi], [1, axi]]) {
-    const ny = poisson(1.9); for (let i = 0; i < ny; i++) ev.push({ m: mins(), t: 'am', side, p: pick(xi) });
+    const fk = FOUL_K[(side ? ac : hc).tact?.forca ?? 1] ?? 1; const ny = poisson(1.9 * (0.4 + 0.6 * fk)); for (let i = 0; i < ny; i++) ev.push({ m: mins(), t: 'am', side, p: pick(xi) });
     if (rnd() < 0.045) ev.push({ m: mins(), t: 'ver', side, p: pick(xi) });
     if (rnd() < 0.09) ev.push({ m: mins(), t: 'les', side, p: pick(xi) });
   }
@@ -259,11 +267,11 @@ export class LiveMatch {
       } else if (r < q + 0.32) { this.st.ont[own]++; out.push(this.push({ t: 'def', side: own, p: shooter, gk: gkId, xg })); }
       else if (r < q + 0.38) out.push(this.push({ t: 'trave', side: own, p: shooter, xg }));
       else { out.push(this.push({ t: 'fora', side: own, p: shooter, xg })); if (rnd() < 0.35) { this.st.cor[own]++; this.setPiece(own, 'ck', out); } }
-    } else if (rnd() < 0.035 * (opp.tact.press + 1) / 2) {
+    } else if (rnd() < 0.035 * (opp.tact.press + 1) / 2 * (FOUL_K[opp.tact.forca ?? 1] ?? 1)) {
       this.st.fal[1 - own]++; out.push({ t: 'fal', side: own, m: this.min }); if (rnd() < 0.28) this.setPiece(own, 'fk', out);
-      if (rnd() < 0.16 * (this.ref?.k || 1)) {
+      if (rnd() < 0.16 * (this.ref?.k || 1) * (this.derby ? 1.3 : 1)) { // clássico é mais pegado
         const oxi = opp.xi.filter((id) => !this.sent[1 - own].has(id));
-        const p = pick(oxi);
+        let p = pick(oxi); if (this.calm?.has(p) && rnd() < 0.6) p = pick(oxi); // técnico pediu calma a ele
         const already = this.ev.some((e) => e.t === 'am' && e.p === p);
         if (already || rnd() < 0.03) { this.sent[1 - own].add(p); out.push(this.push({ t: 'ver', side: 1 - own, p, second: already })); }
         else out.push(this.push({ t: 'am', side: 1 - own, p }));
