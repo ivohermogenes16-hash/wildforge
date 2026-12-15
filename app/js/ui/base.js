@@ -4,6 +4,8 @@ import { S, H, VIEWS, render, toast, openSheet, closeSheet, replaceSheet, save, 
 import { myClub, u17Pool } from '../engine/game.js';
 import { standings, fixturesOf } from '../engine/season.js';
 import { REGIONS, startScout, prospects, prospectFee, signProspect, youthMarket, youthPrice, buyYouth, releaseYouth, fundBase, ensureBase, baseBudget } from '../engine/youth.js';
+import { NATIONS } from '../data/nations.js';
+import { COUNTRIES } from '../data/leagues.js';
 
 VIEWS.base = () => {
   const G = S.G, c = myClub(G);
@@ -28,9 +30,14 @@ VIEWS.base = () => {
   }
   const f = S.yf ||= { pos: '', country: '' };
   const ps = youthMarket(G, f);
-  return head + `<div class="row" style="gap:8px;margin-bottom:10px"><select data-ch="yfpos" style="width:auto"><option value="">Todas as posições</option>${POS.map((x) => `<option ${f.pos === x ? 'selected' : ''}>${x}</option>`).join('')}</select><select data-ch="yfc" style="width:auto"><option value="">Todos os países</option>${[['BR', 'Brasil'], ['AR', 'Argentina'], ['EN', 'Inglaterra'], ['ES', 'Espanha'], ['IT', 'Itália']].map(([k, l]) => `<option value="${k}" ${f.country === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  return head + `<div class="row" style="gap:8px;margin-bottom:10px"><select data-ch="yfpos" style="width:auto"><option value="">Todas as posições</option>${POS.map((x) => `<option ${f.pos === x ? 'selected' : ''}>${x}</option>`).join('')}</select><select data-ch="yfc" style="width:auto"><option value="">Todos os países</option>${natList(G, f).map(([k, n, c]) => `<option value="${k}" ${f.country === k ? 'selected' : ''}>${esc(n)} (${c})</option>`).join('')}</select></div>
   <div class="card flat tbl-card"><table class="tb"><tr><th>Pos</th><th class="l">Jogador</th><th>Id</th><th>Ger</th><th>Pot</th><th class="l">Clube</th><th>Preço</th></tr>${ps.map((p) => `<tr data-a="player" data-v="${p.id}"><td>${posTag(p.pos)}</td><td class="l"><span class="row" style="gap:6px">${face(p, 22, clubOf(p))}<b class="ell" style="max-width:150px">${esc(p.n)}</b>${p.u20 ? '<span class="pill b">base</span>' : ''}</span></td><td>${p.age}</td><td>${ovrBadge(p.ovr)}</td><td class="ok b">${potRange(p)}</td><td class="l"><span class="row" style="gap:6px">${crest(clubOf(p), 18)}<span class="ell sm" style="max-width:110px">${esc(clubOf(p).name)}</span></span></td><td class="sm">${money(youthPrice(G, p))}</td></tr>`).join('')}</table></div>`;
 };
+// 8.0.1: países das outras bases (pela nacionalidade dos garotos), com quantos tem de cada
+function natList(G, f) {
+  const cnt = {}; const j = G.me.job; for (const p of G.players) { if (!p || p.club < 0 || p.club === j?.cid || !(p.u20 || (p.age <= 19 && p.ovr < 74)) || (f.pos && p.pos !== f.pos)) continue; const k = p.nat || G.clubs[p.club]?.country; if (k) cnt[k] = (cnt[k] || 0) + 1; }
+  return Object.entries(cnt).map(([k, c]) => [k, NATIONS[k]?.name || COUNTRIES[k]?.name || k, c]).sort((a, b) => b[2] - a[2]).slice(0, 60);
+}
 function sub17View(G, c) {
   const ps = u17Pool(G, c.id); const comp = G.comps.U17;
   if (!comp || !comp.clubs.includes(c.id)) return `${ps.length ? squadTable(ps, { mine: true }) : ''}<div class="empty">O ${esc(c.name)} não disputa o Brasileirão Sub-17 (só clubes da Série A). Os garotos treinam e evoluem mesmo assim.</div>`;

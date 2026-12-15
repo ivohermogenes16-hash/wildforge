@@ -285,6 +285,7 @@ export function scoutSearch(G, f) {
   for (const p of G.players) {
     if (!p || p.club < -1 || p.u20) continue;
     if (f.pos && p.pos !== f.pos) continue;
+    if (f.nat && p.nat !== f.nat) continue;
     if (f.min && p.ovr < f.min) continue;
     if (f.max && p.ovr > f.max) continue;
     if (f.age && p.age > f.age) continue;

@@ -1,4 +1,5 @@
 import { TALKS, talkTo } from '../engine/coach.js';
+import { NATIONS } from '../data/nations.js';
 import { playerExtraHtml } from './extra.js';
 import { SET } from '../settings.js';
 import { playerExtra, scoutNetView } from './universe.js';
@@ -243,18 +244,24 @@ PAGES.market = () => {
 };
 function searchView(ro) {
   const G = S.G, f = S.filt;
-  const res = scoutSearch(G, { pos: f.pos, min: +f.min || 0, age: +f.age || 0, league: f.league, free: f.free, q: f.q });
-  const any = f.pos || f.min || f.age || f.league || f.free || f.q;
+  const res = scoutSearch(G, { pos: f.pos, min: +f.min || 0, age: +f.age || 0, league: f.league, free: f.free, q: f.q, nat: f.nat });
+  const any = f.pos || f.min || f.age || f.league || f.free || f.q || f.nat;
   return `<div class="mk-filters"><label class="mk-q"><span>🔎</span><input placeholder="Nome do jogador" value="${esc(f.q)}" data-ch="fq"></label>
     <select class="fsel" data-ch="fpos" data-title="Posição"><option value="">Posição</option>${POS.map((p) => `<option ${f.pos === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
     <select class="fsel" data-ch="fmin" data-title="Geral mínimo"><option value="">Geral</option>${[50, 55, 60, 65, 70, 75, 80, 85].map((x) => `<option value="${x}" ${+f.min === x ? 'selected' : ''}>${x}+</option>`).join('')}</select>
     <select class="fsel" data-ch="fage" data-title="Idade máxima"><option value="">Idade</option>${[19, 21, 23, 25, 28, 31].map((x) => `<option value="${x}" ${+f.age === x ? 'selected' : ''}>até ${x}</option>`).join('')}</select>
     <select class="fsel" data-ch="flg" data-title="Liga"><option value="">Liga</option>${LEAGUES.map((l) => `<option value="${l.id}" ${f.league === l.id ? 'selected' : ''}>${esc(l.short)}</option>`).join('')}</select>
+    <select class="fsel" data-ch="fnat" data-title="País do jogador"><option value="">País</option>${mkNats(G).map(([k, n]) => `<option value="${k}" ${f.nat === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
     <span class="chip ${f.free ? 'on' : ''}" data-a="ffree">Livres</span>${any ? '<span class="chip clr" data-a="fclr">✕ Limpar</span>' : ''}</div>
   <div class="mk-count">${res.length} jogador${res.length === 1 ? '' : 'es'}${res.length >= 80 ? ' · mostrando 80' : ''}</div>
   <div class="list mk-res">${res.map((p) => playerRow(p, { club: true })).join('') || '<div class="empty">Ninguém com esses filtros.</div>'}</div>`;
 }
-H.fclr = () => { S.filt = { pos: '', min: '', age: '', league: '', free: false, q: '' }; render(); };
+H.fclr = () => { S.filt = { pos: '', min: '', age: '', league: '', free: false, q: '', nat: '' }; render(); };
+H.fnat = (v) => { S.filt.nat = v; render(); };
+// 8.0.1: países dos jogadores do jogo (mais comuns primeiro)
+let NATC = null;
+function mkNats(G) { if (NATC && NATC.y === G.year && NATC.n === G.players.length) return NATC.l; const cnt = {}; for (const p of G.players) if (p && p.nat && p.club >= -1) cnt[p.nat] = (cnt[p.nat] || 0) + 1;
+  const l = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([k]) => [k, NATIONS[k]?.name || k]); NATC = { y: G.year, n: G.players.length, l }; return l; }
 H.fq = (v) => { S.filt.q = v; render(); }; H.fpos = (v) => { S.filt.pos = v; render(); }; H.fmin = (v) => { S.filt.min = v; render(); }; H.fage = (v) => { S.filt.age = v; render(); }; H.flg = (v) => { S.filt.league = v; render(); };
 H.ffree = () => { S.filt.free = !S.filt.free; render(); };
 
@@ -469,7 +476,9 @@ PAGES.ligas = () => { S.tab = 'jg'; S.sub.jg = 'tab'; S.page = null; setTimeout(
 
 // ---------- Opções ----------
 PAGES.opcoes = () => `<div class="card"><h3>Jogo</h3><button class="btn blk" data-a="savenow">💾 Salvar agora</button><p class="xs mut">O jogo também salva sozinho a cada avanço.</p>
-  <div class="li tap" data-a="presstog"><span class="grow">Entrevistas coletivas</span><span class="chip ${S.G.me.pressOn !== false ? 'on' : ''}">${S.G.me.pressOn !== false ? 'Ligadas' : 'Desligadas'}</span></div></div>
+  <div class="li tap" data-a="presstog"><span class="grow">Entrevistas coletivas</span><span class="chip ${S.G.me.pressOn !== false ? 'on' : ''}">${S.G.me.pressOn !== false ? 'Ligadas' : 'Desligadas'}</span></div>
+  <div class="li tap" data-a="setcar" data-v="autoRen:${S.G.me.autoRen ? 0 : 1}"><span class="grow">Renovação automática de contratos<div class="xs mut">Renova sozinho quem joga, dentro do teto, uns 6 meses antes do fim do contrato.</div></span><span class="chip ${S.G.me.autoRen ? 'on' : ''}">${S.G.me.autoRen ? 'Ligada' : 'Desligada'}</span></div>
+  <div class="li tap" data-a="setcar" data-v="licOn:${S.G.me.licOn ? 0 : 1}"><span class="grow">Licenças de treinador (C, B, A, Pro)<div class="xs mut">Ligadas: só treina clubes até o nível da sua licença.</div></span><span class="chip ${S.G.me.licOn ? 'on' : ''}">${S.G.me.licOn ? 'Ligadas' : 'Desligadas'}</span></div></div>
   <div class="card"><h3>Como jogar</h3><div class="sm" style="line-height:1.55">
   • <b>Continuar</b> avança o tempo até o próximo jogo seu.<br>• Monte o time em <b>Elenco › Escalação</b> e a estratégia em <b>Tática</b>.<br>• Ganhe jogos para subir sua <b>reputação</b> — clubes maiores passam a te chamar.<br>• Com seu salário, invista em <b>Patrimônio</b>. Com ${money(FOUND_COST)} você <b>funda um clube</b> na várzea; ou compre ações de uma <b>SAF</b>.<br>• No <b>Editor</b> você troca escudos e fotos por imagens da sua galeria (ficam só no seu aparelho).</div></div>
   <div class="card"><h3>Sobre os dados</h3><p class="sm mut">Clubes e ligas reais da temporada 2026. Os elencos das primeiras divisões são reais (base até meados de 2026) e podem estar desatualizados; nas divisões de baixo os jogadores são gerados. Corrija o que quiser no Editor.</p></div>

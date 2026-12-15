@@ -9,9 +9,19 @@ export const REGIONS = [
   { id: 'NE', name: 'Nordeste', nat: ['BR'], cost: 2500, tal: 0.97 },
   { id: 'SUL', name: 'Sul', nat: ['BR'], cost: 3000, tal: 0.99 },
   { id: 'NO', name: 'Norte e Centro-Oeste', nat: ['BR'], cost: 2000, tal: 0.94 },
-  { id: 'AR', name: 'Argentina e Uruguai', nat: ['AR'], cost: 7000, tal: 1.04 },
+  { id: 'AR', name: 'Argentina e Uruguai', nat: ['AR', 'UY'], cost: 7000, tal: 1.04 },
+  { id: 'CO', name: 'Colômbia, Equador e Paraguai', nat: ['CO', 'EC', 'PY'], cost: 6000, tal: 1.02 },
+  { id: 'MX', name: 'México e Estados Unidos', nat: ['MX', 'US'], cost: 9000, tal: 1.0 },
   { id: 'EU', name: 'Espanha e Itália', nat: ['ES', 'IT'], cost: 14000, tal: 1.07 },
+  { id: 'PT', name: 'Portugal', nat: ['PT'], cost: 12000, tal: 1.05 },
+  { id: 'FR', name: 'França e Bélgica', nat: ['FR', 'BE'], cost: 16000, tal: 1.08 },
+  { id: 'DE', name: 'Alemanha e Holanda', nat: ['DE', 'NL'], cost: 16000, tal: 1.06 },
   { id: 'EN', name: 'Inglaterra', nat: ['EN'], cost: 15000, tal: 1.05 },
+  { id: 'BA', name: 'Leste Europeu (Croácia, Sérvia, Polônia)', nat: ['HR', 'RS', 'PL'], cost: 9000, tal: 1.03 },
+  { id: 'TR', name: 'Turquia', nat: ['TR'], cost: 8000, tal: 1.01 },
+  { id: 'AF', name: 'África (Senegal, Nigéria, Gana, Costa do Marfim)', nat: ['SN', 'NG', 'GH', 'CI', 'CM'], cost: 8000, tal: 1.06 },
+  { id: 'MG', name: 'Norte da África (Marrocos, Argélia)', nat: ['MA', 'DZ'], cost: 8000, tal: 1.03 },
+  { id: 'AS', name: 'Japão e Coreia do Sul', nat: ['JP', 'KR'], cost: 11000, tal: 1.02 },
 ];
 const POSL = ['GOL', 'LD', 'ZAG', 'ZAG', 'LE', 'VOL', 'MC', 'MC', 'MEI', 'PE', 'PD', 'ATA', 'ATA'];
 
@@ -72,7 +82,7 @@ export function youthMarket(G, f = {}) {
     if (!p || p.club < 0 || p.club === j.cid) continue;
     if (!(p.u20 || (p.age <= 19 && p.ovr < 74))) continue;
     if (f.pos && p.pos !== f.pos) continue;
-    if (f.country && G.clubs[p.club].country !== f.country) continue;
+    if (f.country && (p.nat || G.clubs[p.club].country) !== f.country) continue;
     out.push(p);
   }
   out.sort((a, b) => b.pot - a.pot + (b.ovr - a.ovr) * 0.2);

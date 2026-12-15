@@ -140,6 +140,8 @@ function buildU17x(G, c) {
 export function ensureU17(G) {
   for (const c of G.clubs) if (c.league === 'BRA' && !G.players.some((p) => p && p.club === c.id && p.u17)) buildU17(G, c);
 }
+// 8.0.1: de onde vêm os garotos estrangeiros de cada país (chance, nacionalidades)
+const FOREIGN_YOUTH = { BR: [0.06, ['AR', 'UY', 'PY', 'CO', 'VE']], AR: [0.1, ['UY', 'PY', 'CO', 'CL']], EN: [0.3, ['FR', 'NG', 'GH', 'WL', 'SC', 'NL', 'PT']], ES: [0.22, ['AR', 'MA', 'FR', 'CO', 'UY', 'PT']], IT: [0.25, ['AR', 'BR', 'SN', 'FR', 'HR', 'RS', 'NG']], FR: [0.3, ['SN', 'CI', 'CM', 'MA', 'DZ', 'PT']], DE: [0.28, ['TR', 'PL', 'HR', 'AT', 'GH', 'NL', 'DK']], PT: [0.28, ['BR', 'FR']], NL: [0.28, ['MA', 'BE', 'GH']], BE: [0.3, ['MA', 'FR', 'NL', 'CM']], TR: [0.15, ['DE', 'NL']], US: [0.25, ['MX', 'JM', 'CA', 'GH']], MX: [0.12, ['US', 'AR', 'CO']] };
 export function buildU20(G, c) { return withSeed(hash(`${c.key || c.name}:sub20:${G.year}`), () => buildU20x(G, c)); }
 function buildU20x(G, c) {
   const L = 49 + c.rep * 0.14;
@@ -147,7 +149,8 @@ function buildU20x(G, c) {
   const q = { GOL: 2, LD: 2, ZAG: 3, LE: 2, VOL: 2, MC: 2, MEI: 2, PE: 2, PD: 2, ATA: 2 };
   for (const pos of POS) for (let i = 0; i < q[pos]; i++) {
     const age = ri(16, 20);
-    const nat = c.country && c.country !== 'XX' ? c.country : 'BR';
+    let nat = c.country && c.country !== 'XX' ? c.country : 'BR';
+    { const fo = FOREIGN_YOUTH[nat]; if (fo && rnd() < fo[0]) nat = pick(fo[1]); } // 8.0.1: bases com garotos de outros países
     const p = makePlayer(G, { n: genName(nat), pos, age, ovr: L + gauss() * 4 - (20 - age), club: c.id, u20: true, nat, wage: Math.round((300 + ri(0, 8) * 100) * (c.country === 'BR' ? 1 : 1.4) / 50) * 50 });
     p.pot = clamp(p.ovr + ri(6, 26), p.ovr, 92);
     ids.push(p.id);

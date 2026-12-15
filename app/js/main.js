@@ -222,7 +222,7 @@ function setHtml() {
 }
 H.setv = (v) => { const [k, x] = v.split(':'); SET[k] = typeof DEFV[k] === 'boolean' ? x === '1' : typeof DEFV[k] === 'number' ? +x : x; saveSet(); if (k === 'music') { if (SET.music && !S.G) musicOn(); else musicOff(); } if (k === 'voice' && SET.voice !== 'off') { import('./ui/audio.js').then((a) => a.say('Narração ligada. Bola rolando!', 'teste', true)); } replaceSheet(setHtml()); applyTheme(); if (k === 'fx') { try { localStorage.removeItem('prancheta.fxlo'); } catch {} perfProbe(); } if (S.G) render(); };
 const DEFV = DEF;
-H.setcar = (v) => { const [k, x] = v.split(':'); const G = S.G; if (!G?.me) return; if (k === 'licOn') { if (+x && !G.me.licOn) licInit(G, true, G.me.job ? G.clubs[G.me.job.cid]?.rep : 0); else G.me.licOn = !!+x; } else G.me[k] = !!+x; save(); replaceSheet(setHtml()); };
+H.setcar = (v) => { const [k, x] = v.split(':'); const G = S.G; if (!G?.me) return; if (k === 'licOn') { if (+x && !G.me.licOn) licInit(G, true, G.me.job ? G.clubs[G.me.job.cid]?.rep : 0); else G.me.licOn = !!+x; } else G.me[k] = !!+x; save(); if (document.querySelector('.modal-bg .sheet')) replaceSheet(setHtml()); else render(); };
 H.setnotif = async () => { const ok = await askNotif(); toast(ok ? '🔔 Notificações liberadas' : 'Permissão negada ou indisponível'); };
 H.tnews = () => openSheet(`<h2>🆕 Novidades da versão 8.0</h2><div class="list">${[
   ['🏟️', 'Tela inicial nova no estilo dos grandes jogos de futebol, com vídeo de estádio ao fundo'],
@@ -237,6 +237,9 @@ H.tnews = () => openSheet(`<h2>🆕 Novidades da versão 8.0</h2><div class="lis
   ['🧑‍💼', 'Momentos do técnico ao vivo: decida na beira do campo nas horas quentes do jogo'],
   ['🔢', 'Número das costas certinho na partida 3D (de 1 a 99)'],
   ['🐞', 'Várzea com jogos já no ano da fundação e pacotes sem extensão instalando normal'],
+  ['🌍', '8.0.1: filtro de país na busca de jogadores, mais países nas outras bases e olheiros em 17 regiões do mundo'],
+  ['⚙️', '8.0.1: renovação automática e licenças agora dá para ligar e desligar em Mais → Opções, dentro da carreira'],
+  ['🖼️', '8.0.1: ícone novo do jogo'],
 ].map(([i, t]) => `<div class="li"><span style="font-size:20px">${i}</span><span class="grow">${t}</span></div>`).join('')}</div><h3 style="margin-top:14px">Versão 7.0</h3><div class="list">${[
   ['⚽', 'Carreira de Jogador: crie seu jogador aos 16 anos, faça a peneira, treine, evolua e decida os lances na partida 3D'],
   ['🏟️', 'Tela inicial nova com o estádio em vídeo, e uma central da carreira muito mais bonita'],
